@@ -3,6 +3,7 @@ import { FANCY_PATTERNS } from '../lib/fancy.js'
 import { bandColorVar, bandTintVar } from '../lib/bandColor.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { VerdictIcon } from './Verdict.jsx'
+import { CheckIcon } from './Available.jsx'
 
 function FilterButton({ active, onClick, children, fancy = false }) {
   return (
@@ -23,7 +24,7 @@ function FilterButton({ active, onClick, children, fancy = false }) {
 
 // One bar, one segment per verdict, sized by count — the whole block's
 // spread at a glance. Labelled in words for screen readers.
-function VerdictBar({ counts }) {
+export function VerdictBar({ counts }) {
   const { verdict, t } = useLang()
   const present = DISPLAY_BANDS.filter((b) => counts[b.key] > 0)
   const label = t('summaryBar', present.map((b) => `${counts[b.key]} ${verdict(b)}`))
@@ -87,6 +88,9 @@ export function ResultsSummary({
   onBands,
   fancyFilter,
   onFancyChange,
+  availableCount,
+  availableOn,
+  onAvailableChange,
   sort,
   onSort,
   view,
@@ -126,6 +130,15 @@ export function ResultsSummary({
           <span aria-hidden="true">✦ </span>
           {t('fancy')} {fancyCounts.all}
         </FilterButton>
+        {/* Only once a Parivahan list has been pasted for this series. */}
+        {availableCount !== null && (
+          <FilterButton active={availableOn} onClick={() => onAvailableChange(!availableOn)}>
+            <span className="inline-flex items-center gap-1">
+              <CheckIcon size={13} />
+              {t('available')} {availableCount}
+            </span>
+          </FilterButton>
+        )}
       </div>
       {fancyOn && <FancyPatternRow fancyCounts={fancyCounts} fancyFilter={fancyFilter} onFancyChange={onFancyChange} />}
 

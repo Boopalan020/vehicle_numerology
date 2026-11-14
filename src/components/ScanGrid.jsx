@@ -4,12 +4,13 @@ import { PATTERN_BY_KEY } from '../lib/fancy.js'
 import { bandColorVar } from '../lib/bandColor.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { VerdictIcon } from './Verdict.jsx'
+import { CheckIcon } from './Available.jsx'
 
 // Grid view: row = last digit (0–9), column = ten numbers (number ÷ 10).
 // The last digit is exactly what feeds the digit sum, so columns show a real
 // progression. Kept for big blocks, where clusters of good numbers and fancy
 // numbers are easier to spot here than in a long list. Tablet and up only.
-export function ScanGrid({ results, isMatch, selected, onSelect }) {
+export function ScanGrid({ results, isMatch, isAvailable, selected, onSelect }) {
   const { t, verdict, bandLabel, fancyLabel } = useLang()
 
   const { decades, byNumber } = useMemo(
@@ -36,6 +37,14 @@ export function ScanGrid({ results, isMatch, selected, onSelect }) {
           <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-fancy" />
           {t('fancy')}
         </li>
+        {isAvailable && (
+          <li className="flex items-center gap-1.5 font-semibold">
+            <span aria-hidden="true" className="grid h-3.5 w-3.5 place-items-center rounded-sm bg-white text-[#16181d] ring-1 ring-border-strong">
+              <CheckIcon size={9} />
+            </span>
+            {t('available')}
+          </li>
+        )}
       </ul>
 
       <div className="overflow-x-auto pb-1">
@@ -57,9 +66,10 @@ export function ScanGrid({ results, isMatch, selected, onSelect }) {
                 if (!r) return <span key={d} className="h-9 w-9 shrink-0" />
                 const isSelected = selected?.number === r.number
                 const fancy = r.fancy[0]
+                const available = isAvailable?.(r)
                 const label = `${formatNumber(r.number)}: ${verdict(r.band)} (${bandLabel(r.band)}, ${r.total})${
                   fancy ? `, ✦ ${fancyLabel(PATTERN_BY_KEY[fancy.key])}` : ''
-                }`
+                }${available ? `, ✓ ${t('available')}` : ''}`
                 return (
                   <button
                     key={d}
@@ -80,6 +90,15 @@ export function ScanGrid({ results, isMatch, selected, onSelect }) {
                           fancy.tier === 'premium' ? 'h-2.5 w-2.5' : 'h-2 w-2'
                         }`}
                       />
+                    )}
+                    {/* Available: a white tick badge in the opposite corner. */}
+                    {available && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0.5 left-0.5 grid h-3.5 w-3.5 place-items-center rounded-sm bg-white text-[#16181d]"
+                      >
+                        <CheckIcon size={9} />
+                      </span>
                     )}
                   </button>
                 )

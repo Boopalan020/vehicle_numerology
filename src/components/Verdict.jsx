@@ -1,17 +1,6 @@
 import { bandColorVar, bandTintVar } from '../lib/bandColor.js'
 import { useLang } from '../lib/LangContext.jsx'
-
-// One icon per verdict so meaning never rests on colour alone (critique:
-// orange/red/dark red were hard to tell apart).
-const ICON_PATHS = {
-  miga: 'M1.5 8.5l3 3 6-6.5M7 11.5l7-7.5',
-  adhishtam: 'M3 8.5l3 3 7-7',
-  sumar: 'M3 8h10',
-  dhuradhishtam: 'M8 3v10M4 9l4 4 4-4',
-  sodhanai: 'M8 2.5l6 11H2zM8 7v2.5',
-  abathu: 'M4 4l8 8M12 4l-8 8',
-  unlisted: 'M5 8h6',
-}
+import { VERDICT_ICON_PATHS } from '../lib/verdictIcons.js'
 
 export function VerdictIcon({ bandKey, size = 15 }) {
   return (
@@ -27,7 +16,7 @@ export function VerdictIcon({ bandKey, size = 15 }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <path d={ICON_PATHS[bandKey]} />
+      <path d={VERDICT_ICON_PATHS[bandKey]} />
     </svg>
   )
 }

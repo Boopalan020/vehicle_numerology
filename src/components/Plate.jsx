@@ -33,12 +33,16 @@ function IndStrip({ wide }) {
 }
 
 // Whole plate: series plus number, for the "why" panel and compare sheet.
-export function FullPlate({ series, number }) {
+export function FullPlate({ series, number, small = false }) {
   return (
-    <span className="inline-flex h-14 min-w-0 overflow-hidden rounded-lg border-[3px] border-plate-ink bg-plate text-plate-ink">
+    <span className={`inline-flex ${small ? 'h-11' : 'h-14'} min-w-0 overflow-hidden rounded-lg border-[3px] border-plate-ink bg-plate text-plate-ink`}>
       <IndStrip />
       {/* Scales down on a 320px phone so the whole number always shows. */}
-      <span className="flex items-center px-3 font-plate text-[clamp(1.35rem,7.5vw,2rem)] font-bold tracking-wider whitespace-nowrap">
+      <span
+        className={`flex items-center px-3 font-plate font-bold tracking-wider whitespace-nowrap ${
+          small ? 'text-[clamp(1.2rem,6vw,1.55rem)]' : 'text-[clamp(1.35rem,7.5vw,2rem)]'
+        }`}
+      >
         {spacedSeries(series)} {formatNumber(number)}
       </span>
     </span>

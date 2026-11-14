@@ -3,28 +3,13 @@ import { useLang } from '../lib/LangContext.jsx'
 import { PlateNumber } from './Plate.jsx'
 import { Verdict } from './Verdict.jsx'
 import { FancyTag } from './FancyTag.jsx'
-
-export function StarIcon({ filled, size = 20 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 20 20"
-      fill={filled ? 'var(--accent)' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.5 8l5.2-.8z" />
-    </svg>
-  )
-}
+import { AvailableTag } from './Available.jsx'
+import { HeartIcon } from './Wishlist.jsx'
 
 // One result: the number as a plate first, then the verdict in words, the
-// chart's own band name and total underneath. The pin is always visible —
-// the old hover-only pin didn't exist on touch screens.
-export function ResultRow({ result, selected, pinned, pinDisabled, onSelect, onTogglePin }) {
+// chart's own band name and total underneath. The ♡ save button is always
+// visible — hover-only controls don't exist on touch screens.
+export function ResultRow({ result, selected, saved, available, onSelect, onSave }) {
   const { t, bandLabel } = useLang()
   const number = formatNumber(result.number)
   return (
@@ -41,21 +26,22 @@ export function ResultRow({ result, selected, pinned, pinDisabled, onSelect, onT
       >
         <PlateNumber number={result.number} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <Verdict band={result.band} className="text-[17px]" />
+          {/* Availability sits beside the verdict so it fits on a phone row. */}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Verdict band={result.band} className="text-[17px]" />
+            {available && <AvailableTag />}
+          </span>
           <span className="truncate text-sm text-muted">{t('subLine', bandLabel(result.band), result.total)}</span>
         </span>
         <FancyTag fancy={result.fancy} className="hidden min-[400px]:inline" />
       </button>
       <button
         type="button"
-        onClick={() => onTogglePin(result)}
-        disabled={!pinned && pinDisabled}
-        aria-pressed={pinned}
-        aria-label={pinned ? t('unpin', number) : t('pin', number)}
-        title={!pinned && pinDisabled ? t('pinFull') : undefined}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border-strong text-foreground disabled:opacity-40"
+        onClick={() => onSave(result)}
+        aria-label={saved ? t('savedLabel', number) : t('save', number)}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border-strong text-foreground"
       >
-        <StarIcon filled={pinned} />
+        <HeartIcon filled={saved} />
       </button>
     </li>
   )

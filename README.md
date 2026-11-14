@@ -43,8 +43,8 @@ the first screen on a phone.
 4. **Read the results, luckiest first.** A one-line summary and a coloured
    bar show how the whole block splits across the verdicts. Tap a verdict
    (e.g. **Lucky**) to show only those numbers.
-5. **Tap any number** to see why it got its verdict, and pin (☆) the ones
-   you're deciding between to compare them side by side.
+5. **Tap any number** to see why it got its verdict, and save (♡) the ones
+   you like to a wishlist you name. Export it as an image or PDF to share.
 
 On a phone, once results are in, the form folds into a small plate header.
 Tap the back arrow on it to change the plate or numbers.
@@ -84,6 +84,8 @@ Above the results:
 - **✦ Fancy** shows only fancy numbers (below). It combines with the verdict
   chips, so **Lucky + Fancy** gives numbers that are both lucky and
   good-looking.
+- **✓ Available** appears once you paste a Parivahan list (below) and shows
+  only numbers on it.
 - **Find a number** narrows the list to numbers containing what you type.
 - **Sort** is **Best first** by default (by verdict, then by number), or
   **Number order**.
@@ -108,10 +110,43 @@ corner dot in the grid.
 While **✦ Fancy** is on, a second row lets you narrow to one pattern. These
 patterns are Enn's own rules, not the RTO's official fancy-number list.
 
+### Available numbers (from Parivahan)
+
+Enn can mark which numbers in your block are still free to book, using the
+list from the Parivahan fancy-number portal.
+
+1. On [fancy.parivahan.gov.in](https://fancy.parivahan.gov.in), open
+   **All Available (Fancy / Choice) Numbers** and pick your state, RTO and
+   series.
+2. Select the number boxes on one page and copy them.
+3. In Enn, check the same plate series, then tap **Paste numbers** above the
+   filters and paste. Enn shows how many numbers it found and how many are
+   new, then **Add to list**.
+4. The portal splits the list over many pages. Tap **Paste more** for each
+   page; numbers pasted twice are only counted once.
+
+Numbers on the list get a **✓ Available** tag in the list, a white tick in
+the grid, and a line in **Why this number**. The **✓ Available** filter
+combines with the others, so **Very lucky + Available** shows lucky numbers
+you can actually book.
+
+Good to know:
+
+- The copied text has no series in it, so a paste always goes to the plate
+  you checked. Each series keeps its own list, on this device only.
+- Only lines that are just a number are read. Page text such as "9 of 23" is
+  skipped.
+- A number missing from your list isn't marked "taken", because you may not
+  have pasted every page.
+- Numbers get booked every day. After 24 hours Enn says the list may be out
+  of date; always confirm on Parivahan before you pay.
+- Parivahan's orange (fancy) and green (choice) colours don't survive a
+  copy. Enn's own **✦ Fancy** tag still uses Enn's patterns.
+
 ### List and grid
 
 - **List** (default): one row per number with the number as a small plate,
-  its verdict, chart name and total, any fancy pattern, and a pin button.
+  its verdict, chart name and total, any fancy pattern, and a ♡ save button.
   Big blocks load 240 rows at a time as you scroll.
 - **Grid** *(tablet and larger)*: a coloured square per number; each row is
   a last digit (0–9) and each column ten numbers. It's the quickest way to
@@ -124,19 +159,64 @@ any fancy pattern, and **The full working** (each letter's value, the digit
 sum, the total and any reduction step). On a computer it opens beside the
 results; on a phone it slides up from the bottom.
 
-### Compare
+### Wishlists
 
-Pin up to four numbers with ☆ in the list or the "why" panel. A bar at the
-bottom shows what's pinned; **Compare** opens them side by side.
+Tap ♡ on any number, in the list or in **Why this number**, to save it.
+
+- The first time, Enn asks you to name the wishlist, for example "Dad's
+  Innova". After that, one tap saves to the list you used last, and a
+  message at the bottom offers **Change** to pick another list.
+- Tapping ♡ on a number that's already saved lets you tick or untick lists,
+  or start a new one.
+- A wishlist can hold numbers from different series, which is useful when
+  you're choosing between RTOs.
+- The ♥ button at the top opens your wishlists by name only: each card
+  shows how many numbers it holds, how many are lucky and available, and a
+  bar coloured by verdict. The list you changed last comes first, and
+  **+ New wishlist** starts an empty one.
+- Tap a wishlist to see its numbers, luckiest first. Tap a number to see
+  why, or ♥ to remove it. The ⋯ menu renames or deletes the list, and
+  **Export this list** sits at the bottom.
+- ←, Escape and the phone's back button step out one level at a time.
+- The "Saved to" message after a save names the list; tap the name to open
+  it.
+
+Wishlists are saved on this device only. Clearing your browser data removes
+them, so export the ones you want to keep.
+
+### Exporting a wishlist
+
+**Export** offers two formats:
+
+- **Image**: up to 8 numbers per picture, made for WhatsApp. Longer lists
+  become several images ("1 of 2", "2 of 2"). On a phone they go straight to
+  the share menu; on a computer they download.
+- **PDF**: one summary table with every number, for printing or keeping.
+  Your browser's print window opens; choose **Save as PDF**.
+
+Both show each number's verdict and chart name, whether it's available or
+fancy, the date, and the site address. **Show how each total is worked out**
+adds the working (series total + digits = total, and any reduction). Exports
+are always in the light theme and follow the app's language.
 
 ### Checked before
 
 Your eight most recent checks appear under the form; tap one to run it
 again. They're kept only in this browser.
 
+### About page
+
+The ⓘ **About** button in the header (and the **About Enn · Questions ·
+Privacy** links at the bottom) opens `/about`: what vehicle numerology is,
+how Enn works, the verdicts, fancy patterns, the Parivahan guide, wishlists,
+privacy and common questions. It has its own address, so it can be shared,
+and **Back to checker** (or the phone's back button) returns to your results
+without checking them again.
+
 ### Language and theme
 
-**EN / தமிழ்** in the top corner switches the whole interface, including
+**EN / தமிழ்** in the top corner (on phones, one button naming the other
+language) switches the whole interface, including
 verdicts and band names, to Tamil. The moon / sun button next to it switches
 between light and dark. Until you use it, Enn follows your device's setting;
 after that it remembers your choice in this browser.
@@ -150,4 +230,5 @@ Condensed (plate lettering) from Google Fonts. The number-crunching runs in
 a Web Worker so a full 0001–9999 range doesn't freeze the tab. See
 `src/lib/numerology.js` for the calculation and its test suite for the exact
 rules encoded from the source chart, and `src/lib/fancy.js` for the
-fancy-number patterns. Colours and type live as tokens in `src/index.css`.
+fancy-number patterns, and `src/lib/available.js` for reading pasted
+Parivahan lists. Colours and type live as tokens in `src/index.css`.

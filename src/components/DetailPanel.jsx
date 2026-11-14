@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { useEscape } from '../lib/useEscape.js'
 import { digitSum, formatNumber, letterBreakdown } from '../lib/numerology.js'
 import { PATTERN_BY_KEY } from '../lib/fancy.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { FullPlate } from './Plate.jsx'
 import { Verdict } from './Verdict.jsx'
-import { StarIcon } from './ResultRow.jsx'
+import { HeartIcon } from './Wishlist.jsx'
+import { CheckIcon } from './Available.jsx'
 
 function sumOfDigits(n) {
   return [...String(n)].join(' + ')
@@ -29,7 +31,7 @@ function CloseButton({ onClose, buttonRef }) {
 
 // The answer to "why?": a plain sentence first, the arithmetic behind a
 // disclosure for anyone who wants to check it by hand.
-function Why({ result, pinned, pinDisabled, onTogglePin }) {
+function Why({ result, available, savedNames = [], onSave }) {
   const { t, bandLabel, verdict, fancyLabel } = useLang()
   const letters = letterBreakdown(result.series)
   const seriesTotal = letters.reduce((s, r) => s + r.value, 0)
@@ -59,6 +61,15 @@ function Why({ result, pinned, pinDisabled, onTogglePin }) {
         <p className="m-0 font-bold text-fancy">
           <span aria-hidden="true">✦ </span>
           {t('fancyAlsoLine', result.fancy.map((m) => fancyLabel(PATTERN_BY_KEY[m.key])).join(', '))}
+        </p>
+      )}
+
+      {available && (
+        <p className="m-0 flex items-center gap-2 font-bold">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground text-background">
+            <CheckIcon size={11} />
+          </span>
+          {t('availableLine')}
         </p>
       )}
 
@@ -97,13 +108,11 @@ function Why({ result, pinned, pinDisabled, onTogglePin }) {
 
       <button
         type="button"
-        onClick={() => onTogglePin(result)}
-        disabled={!pinned && pinDisabled}
-        aria-pressed={pinned}
-        className="flex min-h-13 items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-surface text-[17px] font-extrabold text-foreground disabled:opacity-40"
+        onClick={() => onSave(result)}
+        className="flex min-h-13 items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-surface px-4 text-[17px] font-extrabold text-foreground"
       >
-        <StarIcon filled={pinned} />
-        {pinned ? t('pinnedToCompare') : !pinned && pinDisabled ? t('pinFull') : t('pinToCompare')}
+        <HeartIcon filled={savedNames.length > 0} />
+        <span className="min-w-0 truncate">{savedNames.length ? t('savedIn', savedNames.join(', ')) : t('saveToWishlist')}</span>
       </button>
     </div>
   )
@@ -111,7 +120,7 @@ function Why({ result, pinned, pinDisabled, onTogglePin }) {
 
 // Desktop (1200px+): a column beside the results, only while a number is
 // picked — no permanently empty third column.
-export function DetailPanel({ result, onClose, ...pin }) {
+export function DetailPanel({ result, onClose, ...save }) {
   const { t } = useLang()
   if (!result) return null
   return (
@@ -124,38 +133,35 @@ export function DetailPanel({ result, onClose, ...pin }) {
         <CloseButton onClose={onClose} />
       </div>
       <FullPlate series={result.series} number={result.number} />
-      <Why result={result} {...pin} />
+      <Why result={result} {...save} />
     </aside>
   )
 }
 
 // Phones and tablets: a bottom sheet. Escape and the backdrop close it, and
 // focus moves to its close button so keyboard users land inside.
-export function DetailSheet({ result, onClose, ...pin }) {
+// `always`: also on desktop, above the wishlists page.
+export function DetailSheet({ result, onClose, always = false, ...save }) {
   const { t } = useLang()
   const closeRef = useRef(null)
 
   useEffect(() => {
     if (!result) return
     closeRef.current?.focus()
-    function onKey(e) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [result, onClose])
+  }, [result])
+  useEscape(result !== null, onClose)
 
   if (!result) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end lg:hidden" role="dialog" aria-modal="true" aria-label={t('whyTitle')}>
+    <div className={`fixed inset-0 flex items-end ${always ? 'z-[55] justify-center sm:items-center sm:p-6' : 'z-50 lg:hidden'}`} role="dialog" aria-modal="true" aria-label={t('whyTitle')}>
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-2.5 pb-6">
+      <div className={`relative z-10 flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-2.5 pb-6 ${always ? 'sm:max-w-md sm:rounded-2xl' : ''}`}>
         <span aria-hidden="true" className="mx-auto h-1.5 w-11 rounded-full bg-border-strong" />
         <div className="flex items-start justify-between gap-3">
           <FullPlate series={result.series} number={result.number} />
           <CloseButton onClose={onClose} buttonRef={closeRef} />
         </div>
-        <Why result={result} {...pin} />
+        <Why result={result} {...save} />
       </div>
     </div>
   )

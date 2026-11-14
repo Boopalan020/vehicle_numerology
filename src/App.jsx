@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { compareBestFirst, formatNumber, isValidPlateSeries, spacedSeries, summarize } from './lib/numerology.js'
 import { matchesFancyFilter, summarizeFancy } from './lib/fancy.js'
 import { useLocalStorage } from './lib/useLocalStorage.js'
@@ -7,33 +7,62 @@ import { useIncrementalList } from './lib/useIncrementalList.js'
 import { useLang } from './lib/LangContext.jsx'
 import { PlateInput } from './components/PlateInput.jsx'
 import { RangeFields } from './components/RangeFields.jsx'
-import { LangToggle } from './components/LangToggle.jsx'
-import { ThemeToggle } from './components/ThemeToggle.jsx'
+import { HeaderActions } from './components/HeaderActions.jsx'
+import { AboutPage } from './components/AboutPage.jsx'
 import { Spinner } from './components/Spinner.jsx'
 import { ResultsSummary } from './components/ResultsSummary.jsx'
 import { ResultRow } from './components/ResultRow.jsx'
 import { ScanGrid } from './components/ScanGrid.jsx'
 import { DetailPanel, DetailSheet } from './components/DetailPanel.jsx'
-import { ComparisonTray } from './components/ComparisonTray.jsx'
 import { HistoryPanel } from './components/HistoryPanel.jsx'
 import { ScrollTopButton } from './components/ScrollTopButton.jsx'
-import { SeoContent } from './components/SeoContent.jsx'
+import { linkProps, useRoute } from './lib/useRoute.js'
+import { applyPageMeta } from './lib/pageMeta.js'
 import { LoadMore } from './components/LoadMore.jsx'
+import { AvailablePanel } from './components/Available.jsx'
+import { mergeAvailable } from './lib/available.js'
+import { useWishlists } from './lib/useWishlists.js'
+import { listResults } from './lib/wishlist.js'
+import { renderWishlistImages, shareOrDownload } from './lib/renderWishlistImage.js'
+import { ExportSheet, SaveSheet, SavedToast, WishlistsView } from './components/Wishlist.jsx'
+import { PrintWishlist } from './components/PrintWishlist.jsx'
 
 const EMPTY_COUNTS = summarize([])
 const EMPTY_FANCY_COUNTS = summarizeFancy([])
 const HISTORY_LIMIT = 8
-const PIN_LIMIT = 4
 const RESULTS_PAGE_SIZE = 240
 
 function Wordmark() {
   return (
-    <div className="flex items-baseline gap-2">
+    <span className="flex items-baseline gap-2">
       <span className="text-2xl font-extrabold">Enn</span>
-      <span lang="ta" className="text-lg font-bold text-muted">
+      {/* Dropped on the narrowest phones so the header buttons fit. */}
+      <span lang="ta" className="text-lg font-bold text-muted max-[359px]:hidden">
         எண்
       </span>
-    </div>
+    </span>
+  )
+}
+
+// "About Enn · Questions · Privacy" — a quiet second way into the About page.
+function FooterLinks({ navigate, className = '' }) {
+  const { t } = useLang()
+  const about = t('about')
+  const link = 'inline-flex min-h-11 items-center font-semibold text-muted underline-offset-4 hover:text-foreground hover:underline'
+  return (
+    <nav aria-label={about.buttonLabel} className={`flex flex-wrap items-center gap-x-1 text-[15px] ${className}`}>
+      <a {...linkProps(navigate, 'about')} className={link}>
+        {about.buttonLabel}
+      </a>
+      <span aria-hidden="true" className="text-muted">·</span>
+      <a {...linkProps(navigate, 'about', 'faq')} className={link}>
+        {about.footerFaq}
+      </a>
+      <span aria-hidden="true" className="text-muted">·</span>
+      <a {...linkProps(navigate, 'about', 'privacy')} className={link}>
+        {about.footerPrivacy}
+      </a>
+    </nav>
   )
 }
 
@@ -43,6 +72,25 @@ function samePlateNumber(a, b) {
 
 export default function App() {
   const { t, tError, lang } = useLang()
+  const [route, navigate] = useRoute()
+  useEffect(() => {
+    applyPageMeta(route, lang)
+  }, [route, lang])
+  // Phones scroll the whole page, so coming back from About returns to the
+  // same spot in the results. (About scrolls itself to the top or a section.)
+  const checkerScroll = useRef(0)
+  const prevRoute = useRef(route)
+  useEffect(() => {
+    if (route === 'home' && prevRoute.current === 'about') window.scrollTo({ top: checkerScroll.current })
+    prevRoute.current = route
+  }, [route])
+  const goTo = useCallback(
+    (to, hash) => {
+      if (to === 'about' && prevRoute.current === 'home') checkerScroll.current = window.scrollY
+      navigate(to, hash)
+    },
+    [navigate],
+  )
   const [series, setSeries] = useState('TN09AB')
   const [range, setRange] = useState({ from: 9975, to: 9993 })
   const [errorCode, setErrorCode] = useState('')
@@ -60,8 +108,18 @@ export default function App() {
   const [sort, setSort] = useState('best') // 'best' | 'number'
   const [view, setView] = useState('list') // 'list' | 'grid'
   const [selected, setSelected] = useState(null)
-  const [pinned, setPinned] = useState([])
+  const wishlists = useWishlists()
+  const [saving, setSaving] = useState(null) // plate whose save sheet is open
+  const [toast, setToast] = useState(null) // { name, listId, plate } after a save
+  const [showWishlists, setShowWishlists] = useState(false)
+  const [wishlistStart, setWishlistStart] = useState(null) // open straight into this list
+  const [wishSelected, setWishSelected] = useState(null) // a number opened from a wishlist
+  const [exporting, setExporting] = useState(null) // list in the export sheet
+  const [printJob, setPrintJob] = useState(null) // PDF export being printed
   const [history, setHistory] = useLocalStorage('enn:history', [])
+  // Numbers pasted from the Parivahan portal, per series: { TN52AH: { numbers, updatedAt } }.
+  const [availableBySeries, setAvailableBySeries] = useLocalStorage('enn:available', {})
+  const [availableOnly, setAvailableOnly] = useState(false)
 
   const calculate = useNumerologyWorker()
 
@@ -76,6 +134,7 @@ export default function App() {
     setSelected(null)
     setBands([])
     setFancyFilter(null)
+    setAvailableOnly(false)
     setResults([])
     setChecked({ series: upperSeries, from, to })
     setEditing(false)
@@ -117,26 +176,96 @@ export default function App() {
     startCalculate(h.series, h.from, h.to)
   }
 
-  function togglePin(result) {
-    setPinned((prev) => {
-      if (prev.some((p) => samePlateNumber(p, result))) return prev.filter((p) => !samePlateNumber(p, result))
-      if (prev.length >= PIN_LIMIT) return prev
-      return [...prev, result]
-    })
+  // ♡ on a number. The very first save asks for a wishlist name; a number
+  // that's already saved opens the list picker; otherwise one tap saves to
+  // the list used last, and the toast offers "Change".
+  function handleSave(result) {
+    const plate = { series: result.series, number: result.number }
+    const target = wishlists.defaultList()
+    setToast(null)
+    if (!target || wishlists.isSaved(plate)) {
+      setSaving(plate)
+      return
+    }
+    wishlists.add(target.id, plate)
+    setToast({ name: target.name, listId: target.id, plate })
   }
+
+  function closeSave(reason, name) {
+    if (reason === 'created') setToast({ name, listId: null, plate: saving })
+    setSaving(null)
+  }
+
+  function savedNames(result) {
+    const ids = wishlists.listsWith(result)
+    return wishlists.lists.filter((l) => ids.includes(l.id)).map((l) => l.name)
+  }
+
+  async function exportImage(list, showWorking) {
+    const files = await renderWishlistImages({ listName: list.name, results: listResults(list), lang, showWorking, availableBySeries })
+    await shareOrDownload(files, list.name)
+  }
+
+  function exportPdf(list, showWorking) {
+    setPrintJob({ list, results: listResults(list), showWorking, availableBySeries, now: Date.now() })
+  }
+
+  const dismissToast = useCallback(() => setToast(null), [])
+  const closeWishlists = useCallback(() => setShowWishlists(false), [])
+  function openWishlists() {
+    setWishlistStart(null)
+    setShowWishlists(true)
+  }
+  const closeWishDetail = useCallback(() => setWishSelected(null), [])
+  const endPrint = useCallback(() => setPrintJob(null), [])
 
   const closeDetail = useCallback(() => setSelected(null), [])
 
   const counts = useMemo(() => (results.length ? summarize(results) : EMPTY_COUNTS), [results])
   const fancyCounts = useMemo(() => (results.length ? summarizeFancy(results) : EMPTY_FANCY_COUNTS), [results])
 
-  // Verdict, fancy pattern and number search all narrow together (AND).
+  const availableEntry = checked ? availableBySeries[checked.series] : undefined
+  const availableSet = useMemo(() => new Set(availableEntry?.numbers ?? []), [availableEntry])
+  const hasAvailable = availableSet.size > 0
+  const isAvailable = useCallback((r) => availableSet.has(r.number), [availableSet])
+  const availableCounts = useMemo(() => {
+    let all = 0
+    let lucky = 0
+    for (const r of results) {
+      if (!availableSet.has(r.number)) continue
+      all++
+      if (r.band.key === 'miga' || r.band.key === 'adhishtam') lucky++
+    }
+    return { all, lucky }
+  }, [results, availableSet])
+  // Clearing the list while filtering on it would leave an empty, unexplained screen.
+  const availableFilterOn = availableOnly && hasAvailable
+
+  function addAvailable(numbers) {
+    const key = checked.series
+    setAvailableBySeries((prev) => ({
+      ...prev,
+      [key]: { numbers: mergeAvailable(prev[key]?.numbers, numbers).numbers, updatedAt: Date.now() },
+    }))
+  }
+
+  function clearAvailable() {
+    const key = checked.series
+    setAvailableBySeries((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  // Verdict, fancy pattern, availability and number search all narrow together (AND).
   const isMatch = useCallback(
     (r) =>
       (bands.length === 0 || bands.includes(r.band.key)) &&
       matchesFancyFilter(r.fancy, fancyFilter) &&
+      (!availableFilterOn || availableSet.has(r.number)) &&
       (!search || formatNumber(r.number).includes(search)),
-    [bands, fancyFilter, search],
+    [bands, fancyFilter, availableFilterOn, availableSet, search],
   )
   const visible = useMemo(() => {
     const list = results.filter(isMatch)
@@ -148,8 +277,6 @@ export default function App() {
   const rangeCount =
     Number.isInteger(range.from) && Number.isInteger(range.to) && range.to >= range.from ? range.to - range.from + 1 : null
   const hasResults = checked !== null
-  const pinFull = pinned.length >= PIN_LIMIT
-  const pinProps = { pinDisabled: pinFull, onTogglePin: togglePin }
 
   const form = (
     <form onSubmit={handleCheck} className="flex flex-col gap-5">
@@ -187,15 +314,18 @@ export default function App() {
 
   return (
     <>
-      <div className="flex min-h-screen flex-col bg-background text-foreground lg:h-screen lg:flex-row lg:overflow-hidden">
+      {/* Hidden, not unmounted, while About is open — results and filters survive the visit. */}
+      <div className={`${route === 'about' ? 'hidden' : 'flex'} min-h-screen flex-col bg-background text-foreground lg:h-screen lg:flex-row lg:overflow-hidden`}>
         {/* Plate + range: the whole first screen on a phone, a fixed left column from 1200px. */}
-        <aside className="flex flex-col gap-6 px-5 pt-4 pb-6 lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:px-8 lg:pt-7">
-          <header className="flex items-center justify-between gap-3">
+        <aside className="flex flex-col gap-6 px-5 pt-4 pb-6 lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:px-7 lg:pt-7">
+          <header className="flex items-center justify-between gap-2">
             <Wordmark />
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <LangToggle />
-            </div>
+            <HeaderActions
+              showAbout
+              navigate={goTo}
+              wishlistCount={wishlists.lists.length}
+              onWishlists={openWishlists}
+            />
           </header>
 
           {hasResults && !editing && (
@@ -224,6 +354,7 @@ export default function App() {
           <div className={`flex flex-col gap-4 lg:mt-auto ${hasResults && !editing ? 'hidden lg:flex' : ''}`}>
             <HistoryPanel history={history} onRestore={handleRestore} />
             <p className="m-0 text-sm text-muted">{t('privacyNote')}</p>
+            <FooterLinks navigate={goTo} className="hidden lg:flex" />
           </div>
         </aside>
 
@@ -247,6 +378,16 @@ export default function App() {
                 </p>
               )}
 
+              {results.length > 0 && !calculating && (
+                <AvailablePanel
+                  series={checked.series}
+                  entry={availableEntry}
+                  luckyAvailable={availableCounts.lucky}
+                  onAdd={addAvailable}
+                  onClear={clearAvailable}
+                />
+              )}
+
               {results.length > 0 && (
                 <ResultsSummary
                   counts={counts}
@@ -256,6 +397,9 @@ export default function App() {
                   onBands={setBands}
                   fancyFilter={fancyFilter}
                   onFancyChange={setFancyFilter}
+                  availableCount={hasAvailable ? availableCounts.all : null}
+                  availableOn={availableFilterOn}
+                  onAvailableChange={setAvailableOnly}
                   sort={sort}
                   onSort={setSort}
                   view={view}
@@ -268,7 +412,13 @@ export default function App() {
               {results.length > 0 && view === 'grid' && (
                 <>
                   <div className="hidden md:block">
-                    <ScanGrid results={results} isMatch={isMatch} selected={selected} onSelect={setSelected} />
+                    <ScanGrid
+                      results={results}
+                      isMatch={isMatch}
+                      isAvailable={hasAvailable ? isAvailable : null}
+                      selected={selected}
+                      onSelect={setSelected}
+                    />
                   </div>
                   <p className="m-0 text-muted md:hidden">{t('gridPhone')}</p>
                 </>
@@ -285,9 +435,10 @@ export default function App() {
                           key={r.number}
                           result={r}
                           selected={selected !== null && samePlateNumber(selected, r)}
-                          pinned={pinned.some((p) => samePlateNumber(p, r))}
+                          saved={wishlists.isSaved(r)}
+                          available={availableSet.has(r.number)}
                           onSelect={setSelected}
-                          {...pinProps}
+                          onSave={handleSave}
                         />
                       ))}
                     </ul>
@@ -295,8 +446,6 @@ export default function App() {
                   {page.hasMore && <LoadMore shown={page.visible.length} total={page.total} onMore={page.showMore} />}
                 </>
               )}
-
-              <ComparisonTray pinned={pinned} onUnpin={togglePin} onClear={() => setPinned([])} />
             </div>
           )}
         </main>
@@ -304,19 +453,81 @@ export default function App() {
         <DetailPanel
           result={selected}
           onClose={closeDetail}
-          pinned={selected !== null && pinned.some((p) => samePlateNumber(p, selected))}
-          {...pinProps}
+          savedNames={selected !== null ? savedNames(selected) : []}
+          available={selected !== null && availableSet.has(selected.number)}
+          onSave={handleSave}
         />
       </div>
 
       <DetailSheet
-        result={selected}
+        result={route === 'home' ? selected : null}
         onClose={closeDetail}
-        pinned={selected !== null && pinned.some((p) => samePlateNumber(p, selected))}
-        {...pinProps}
+        savedNames={selected !== null ? savedNames(selected) : []}
+          available={selected !== null && availableSet.has(selected.number)}
+        onSave={handleSave}
+      />
+      {showWishlists && (
+        <WishlistsView
+          initialListId={wishlistStart}
+          wishlists={wishlists}
+          availableBySeries={availableBySeries}
+          onClose={closeWishlists}
+          onSelect={setWishSelected}
+          onExport={setExporting}
+        />
+      )}
+      {/* "Why this number" for a wishlist number — above the wishlists page, on every screen size. */}
+      <DetailSheet
+        always
+        result={wishSelected}
+        onClose={closeWishDetail}
+        available={wishSelected !== null && !!availableBySeries[wishSelected.series]?.numbers?.includes(wishSelected.number)}
+        savedNames={wishSelected !== null ? savedNames(wishSelected) : []}
+        onSave={(r) => setSaving({ series: r.series, number: r.number })}
+      />
+      {saving && <SaveSheet plate={saving} wishlists={wishlists} onClose={closeSave} />}
+      {exporting && (
+        <ExportSheet list={exporting} onClose={() => setExporting(null)} onImage={exportImage} onPdf={exportPdf} />
+      )}
+      {printJob && <PrintWishlist job={printJob} onDone={endPrint} />}
+      <SavedToast
+        toast={toast}
+        onDismiss={dismissToast}
+        onOpen={() => {
+          setWishlistStart(toast.listId ?? wishlists.defaultList()?.id ?? null)
+          setShowWishlists(true)
+          setToast(null)
+        }}
+        onChange={() => {
+          setSaving(toast.plate)
+          setToast(null)
+        }}
       />
       <ScrollTopButton />
-      <SeoContent />
+      {route === 'home' ? (
+        <footer className="border-t border-border px-5 py-4 lg:hidden">
+          <FooterLinks navigate={goTo} />
+        </footer>
+      ) : (
+        <AboutPage
+          navigate={goTo}
+          header={
+            <header className="sticky top-0 z-30 border-b border-border bg-background">
+              <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 lg:px-8">
+                <a {...linkProps(goTo, 'home')} aria-label={t('about').back}>
+                  <Wordmark />
+                </a>
+                <HeaderActions
+                  layout="wide"
+                  navigate={goTo}
+                  wishlistCount={wishlists.lists.length}
+                  onWishlists={openWishlists}
+                />
+              </div>
+            </header>
+          }
+        />
+      )}
     </>
   )
 }
