@@ -203,7 +203,7 @@ export const STRINGS = {
       ],
       privacyHeading: 'Your privacy',
       privacyBody:
-        'Everything is worked out in your browser. There’s no account, and nothing you type, paste or save is sent anywhere. Your history, Parivahan lists and wishlists stay on this device only, so clearing your browser data removes them.',
+        'Everything is worked out in your browser. There’s no account, and nothing you type, paste or save is sent anywhere. Your history, Parivahan lists and wishlists stay on this device only, so clearing your browser data removes them. To see how many people use Enn, the site counts visits anonymously with Vercel Web Analytics: the page opened, the country and the type of device. It uses no cookies and nothing that identifies you.',
       disclaimer: 'Traditional numerology reference, not advice.',
       footerFaq: 'Questions',
       footerPrivacy: 'Privacy',
@@ -446,7 +446,7 @@ export const STRINGS = {
       ],
       privacyHeading: 'உங்கள் தனியுரிமை',
       privacyBody:
-        'எல்லாக் கணக்கீடுகளும் உங்கள் உலாவியிலேயே நடைபெறுகின்றன. கணக்கு எதுவும் இல்லை; நீங்கள் உள்ளிடும், ஒட்டும், சேமிக்கும் எதுவும் எங்கும் அனுப்பப்படாது. உங்கள் வரலாறு, பரிவாகன் பட்டியல்கள், விருப்பப் பட்டியல்கள் இந்தச் சாதனத்தில் மட்டுமே இருக்கும்; உலாவித் தரவை அழித்தால் அவையும் அழியும்.',
+        'எல்லாக் கணக்கீடுகளும் உங்கள் உலாவியிலேயே நடைபெறுகின்றன. கணக்கு எதுவும் இல்லை; நீங்கள் உள்ளிடும், ஒட்டும், சேமிக்கும் எதுவும் எங்கும் அனுப்பப்படாது. உங்கள் வரலாறு, பரிவாகன் பட்டியல்கள், விருப்பப் பட்டியல்கள் இந்தச் சாதனத்தில் மட்டுமே இருக்கும்; உலாவித் தரவை அழித்தால் அவையும் அழியும். Enn-ஐ எத்தனை பேர் பயன்படுத்துகிறார்கள் என்று அறிய, Vercel Web Analytics மூலம் வருகைகள் பெயரின்றிக் கணக்கிடப்படுகின்றன: திறந்த பக்கம், நாடு, சாதன வகை மட்டும். குக்கீகள் இல்லை; உங்களை அடையாளம் காட்டும் எதுவும் இல்லை.',
       disclaimer: 'பாரம்பரிய எண் கணிதக் குறிப்பு மட்டுமே, ஆலோசனை அல்ல.',
       footerFaq: 'கேள்விகள்',
       footerPrivacy: 'தனியுரிமை',
