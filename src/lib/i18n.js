@@ -123,8 +123,8 @@ export const STRINGS = {
     listEmpty: 'Nothing saved here yet.',
     listEmptyHint: 'Nothing saved here yet. Tap ♡ on any number in your results to add it.',
     exportThisList: 'Export this list',
-    listSummary: ({ count, lucky, available }) =>
-      [`${count} number${count === 1 ? '' : 's'}`, `${lucky} lucky`, available ? `${available} available` : null]
+    listSummary: ({ count, lucky, available, high }) =>
+      [`${count} number${count === 1 ? '' : 's'}`, `${lucky} lucky`, available ? `${available} available` : null, high ? `${high} high priority` : null]
         .filter(Boolean)
         .join(' · '),
     listActions: (name) => `More for ${name}`,
@@ -155,6 +155,20 @@ export const STRINGS = {
     exportColVerdict: 'Verdict',
     exportColWorking: 'Working',
     exportColNotes: 'Notes',
+    exportColRank: '#',
+    exportColPriority: 'Priority',
+    exportOrder: 'Order',
+    exportOrderPriority: 'By priority',
+    exportOrderBest: 'Best first',
+    // Priority: 1 High, 2 Medium, 3 Low. Dots read in print and without colour.
+    priority: 'Priority',
+    priorityLevels: { 1: 'High', 2: 'Medium', 3: 'Low' },
+    priorityNone: 'No priority',
+    priorityGroups: { 1: 'High priority', 2: 'Medium priority', 3: 'Low priority', none: 'No priority' },
+    prioritySet: 'Set priority',
+    priorityFor: (n) => `Priority for ${n}`,
+    priorityHint: 'For every list ticked above',
+    prioritySaved: (level) => `${level} priority`,
     verdicts: {
       miga: 'Very lucky',
       adhishtam: 'Lucky',
@@ -200,6 +214,7 @@ export const STRINGS = {
         'Tap ♡ on any number to save it. The first time, you name the wishlist, like “Dad’s Innova”. After that, one tap saves to the same list.',
         'Keep as many lists as you like. A list can hold numbers from different series, which helps when you’re choosing between RTOs.',
         'Export a list as an image for WhatsApp (8 numbers per picture) or as a PDF table for printing. Both can show how each total is worked out.',
+        'Give a number a priority (High, Medium or Low) when you save it, or later in the list. The list and its exports then put your first choices on top and number them 1, 2, 3, so you know what to try first when you book.',
       ],
       privacyHeading: 'Your privacy',
       privacyBody:
@@ -369,8 +384,8 @@ export const STRINGS = {
     listEmpty: 'இதில் இன்னும் எதுவும் சேமிக்கப்படவில்லை.',
     listEmptyHint: 'இதில் இன்னும் எதுவும் இல்லை. முடிவுகளில் எந்த எண்ணிலும் ♡-ஐத் தொட்டுச் சேர்க்கலாம்.',
     exportThisList: 'இந்தப் பட்டியலை ஏற்றுமதி செய்',
-    listSummary: ({ count, lucky, available }) =>
-      [`${count} எண்கள்`, `${lucky} நல்லவை`, available ? `${available} கிடைக்கும்` : null].filter(Boolean).join(' · '),
+    listSummary: ({ count, lucky, available, high }) =>
+      [`${count} எண்கள்`, `${lucky} நல்லவை`, available ? `${available} கிடைக்கும்` : null, high ? `${high} உயர் முன்னுரிமை` : null].filter(Boolean).join(' · '),
     listActions: (name) => `${name}: மேலும்`,
     rename: 'பெயர் மாற்று',
     deleteList: 'பட்டியலை நீக்கு',
@@ -398,6 +413,19 @@ export const STRINGS = {
     exportColVerdict: 'முடிவு',
     exportColWorking: 'கணக்கு',
     exportColNotes: 'குறிப்பு',
+    exportColRank: '#',
+    exportColPriority: 'முன்னுரிமை',
+    exportOrder: 'வரிசை',
+    exportOrderPriority: 'முன்னுரிமைப்படி',
+    exportOrderBest: 'சிறந்தது முதலில்',
+    priority: 'முன்னுரிமை',
+    priorityLevels: { 1: 'உயர்', 2: 'நடுத்தர', 3: 'குறைந்த' },
+    priorityNone: 'முன்னுரிமை இல்லை',
+    priorityGroups: { 1: 'உயர் முன்னுரிமை', 2: 'நடுத்தர முன்னுரிமை', 3: 'குறைந்த முன்னுரிமை', none: 'முன்னுரிமை இல்லை' },
+    prioritySet: 'முன்னுரிமை அமை',
+    priorityFor: (n) => `${n}: முன்னுரிமை`,
+    priorityHint: 'மேலே தேர்ந்த எல்லாப் பட்டியல்களுக்கும்',
+    prioritySaved: (level) => `${level} முன்னுரிமை`,
     verdicts: {
       miga: 'மிக நல்லது',
       adhishtam: 'நல்லது',
@@ -443,6 +471,7 @@ export const STRINGS = {
         'எந்த எண்ணிலும் ♡-ஐத் தொட்டுச் சேமியுங்கள். முதல் முறை பட்டியலுக்குப் பெயரிடுவீர்கள், எ.கா. “அப்பாவின் இன்னோவா”. அதன் பிறகு ஒரே தொடுதலில் அதே பட்டியலில் சேமிக்கப்படும்.',
         'எத்தனை பட்டியல்களும் வைத்துக்கொள்ளலாம். ஒரு பட்டியலில் வெவ்வேறு தொடர்களின் எண்கள் இருக்கலாம்; RTO-க்களுக்கு இடையே தேர்வு செய்ய இது உதவும்.',
         'பட்டியலை வாட்ஸ்அப்புக்கான படமாக (ஒரு படத்துக்கு 8 எண்கள்) அல்லது அச்சிடுவதற்கான PDF அட்டவணையாக ஏற்றுமதி செய்யலாம். இரண்டிலும் ஒவ்வொரு கூட்டுத்தொகையும் எப்படி வந்தது எனக் காட்டலாம்.',
+        'சேமிக்கும்போதோ பிறகு பட்டியலிலோ ஒரு எண்ணுக்கு முன்னுரிமை (உயர், நடுத்தர, குறைந்த) கொடுக்கலாம். பட்டியலும் ஏற்றுமதிகளும் உங்கள் முதல் தேர்வுகளை மேலே வைத்து 1, 2, 3 என எண்ணிடும்; பதிவு செய்யும்போது எதை முதலில் முயல்வது எனத் தெரியும்.',
       ],
       privacyHeading: 'உங்கள் தனியுரிமை',
       privacyBody:

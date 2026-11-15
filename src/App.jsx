@@ -22,7 +22,7 @@ import { LoadMore } from './components/LoadMore.jsx'
 import { AvailablePanel } from './components/Available.jsx'
 import { mergeAvailable } from './lib/available.js'
 import { useWishlists } from './lib/useWishlists.js'
-import { listResults } from './lib/wishlist.js'
+import { hasPriorities, listResults, priorityIn } from './lib/wishlist.js'
 import { renderWishlistImages, shareOrDownload } from './lib/renderWishlistImage.js'
 import { ExportSheet, SaveSheet, SavedToast, WishlistsView } from './components/Wishlist.jsx'
 import { PrintWishlist } from './components/PrintWishlist.jsx'
@@ -201,16 +201,25 @@ export default function App() {
     return wishlists.lists.filter((l) => ids.includes(l.id)).map((l) => l.name)
   }
 
-  async function exportImage(list, showWorking) {
-    const files = await renderWishlistImages({ listName: list.name, results: listResults(list), lang, showWorking, availableBySeries })
+  // Once a list uses priorities, exports number the rows 1, 2, 3 and show a
+  // Priority column; ordered by priority they also get High / Medium / Low headings.
+  function exportShape(list, order) {
+    const ranked = hasPriorities(list)
+    return { results: listResults(list, order), ranked, grouped: ranked && order === 'priority' }
+  }
+
+  async function exportImage(list, showWorking, order) {
+    const files = await renderWishlistImages({ listName: list.name, ...exportShape(list, order), lang, showWorking, availableBySeries })
     await shareOrDownload(files, list.name)
   }
 
-  function exportPdf(list, showWorking) {
-    setPrintJob({ list, results: listResults(list), showWorking, availableBySeries, now: Date.now() })
+  function exportPdf(list, showWorking, order) {
+    setPrintJob({ list, ...exportShape(list, order), showWorking, availableBySeries, now: Date.now() })
   }
 
   const dismissToast = useCallback(() => setToast(null), [])
+  // A list just made from the save sheet isn't in the toast yet; it's the last-used one.
+  const toastListId = toast ? (toast.listId ?? wishlists.defaultList()?.id ?? null) : null
   const closeWishlists = useCallback(() => setShowWishlists(false), [])
   function openWishlists() {
     setWishlistStart(null)
@@ -492,6 +501,8 @@ export default function App() {
       {printJob && <PrintWishlist job={printJob} onDone={endPrint} />}
       <SavedToast
         toast={toast}
+        priority={toast ? priorityIn(wishlists.lists.find((l) => l.id === toastListId), toast.plate) : null}
+        onPriority={(p) => toastListId && wishlists.setPriority(toastListId, toast.plate, p)}
         onDismiss={dismissToast}
         onOpen={() => {
           setWishlistStart(toast.listId ?? wishlists.defaultList()?.id ?? null)

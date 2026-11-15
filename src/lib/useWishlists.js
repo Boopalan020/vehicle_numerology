@@ -9,6 +9,7 @@ import {
   listsWith,
   removeFromList,
   renameList,
+  setPriority,
 } from './wishlist.js'
 
 // Wishlists saved on this device (see wishlist.js for the shape and rules).
@@ -34,6 +35,7 @@ export function useWishlists() {
     create: (name, plate) => setState((s) => createList(s ?? EMPTY_WISHLISTS, name, plate)),
     add: (listId, plate) => setState((s) => addToList(s, listId, plate)),
     remove: (listId, plate) => setState((s) => removeFromList(s, listId, plate)),
+    setPriority: (listId, plate, priority) => setState((s) => setPriority(s, listId, plate, priority)),
     rename: (listId, name) => setState((s) => renameList(s, listId, name)),
     removeList: (listId) => setState((s) => deleteList(s, listId)),
   }

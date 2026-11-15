@@ -6,6 +6,12 @@ import { digitSum, formatNumber, letterBreakdown } from './numerology.js'
 export const SITE_ADDRESS = 'vehicle-numerology-eight.vercel.app'
 export const IMAGE_PAGE_SIZE = 8
 
+// ●●● High, ●●○ Medium, ●○○ Low — readable on a black-and-white printout.
+const DOTS = { 1: '●●●', 2: '●●○', 3: '●○○' }
+export function priorityDots(priority) {
+  return DOTS[priority] ?? '○○○'
+}
+
 /** Split a list into image-sized parts: [[8], [8], [rest]]. */
 export function chunk(items, size = IMAGE_PAGE_SIZE) {
   const out = []

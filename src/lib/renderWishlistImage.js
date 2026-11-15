@@ -7,7 +7,7 @@ import { formatNumber, spacedSeries } from './numerology.js'
 import { PATTERN_BY_KEY } from './fancy.js'
 import { translate } from './i18n.js'
 import { LIGHT, VERDICT_ICON_PATHS } from './verdictIcons.js'
-import { IMAGE_PAGE_SIZE, SITE_ADDRESS, chunk, fileName, formatDate, oldestPaste, workingLong } from './exportWishlist.js'
+import { IMAGE_PAGE_SIZE, SITE_ADDRESS, chunk, fileName, formatDate, oldestPaste, priorityDots, workingLong } from './exportWishlist.js'
 
 const W = 1080
 const PAD = 64
@@ -100,13 +100,39 @@ const tr = (lang, key, ...args) => translate(lang, key, ...args)
 function itemHeight(showWorking) {
   return showWorking ? 236 : 196
 }
+const GROUP_HEADING_H = 76
+const RANK_W = 64
 
-function drawItem(ctx, y, r, { lang, showWorking, available }) {
+// Where High / Medium / Low headings go on one image: before each group's
+// first number, and again at the top when a group carries on from the last image.
+function headingsOn(results, grouped) {
+  if (!grouped) return new Set()
+  const at = new Set()
+  results.forEach((r, i) => {
+    if (i === 0 || results[i - 1].priority !== r.priority) at.add(i)
+  })
+  return at
+}
+
+function drawHeading(ctx, y, priority, lang) {
+  ctx.fillStyle = LIGHT.foreground
+  ctx.font = font(800, 32)
+  const text = `${priorityDots(priority)}  ${tr(lang, 'priorityGroups')[priority ?? 'none']}`
+  ctx.fillText(text, PAD, y + 52)
+}
+
+function drawItem(ctx, y, r, { lang, showWorking, available, rank }) {
   const top = y + 30
-  const plateW = drawPlate(ctx, PAD, top, `${spacedSeries(r.series)} ${formatNumber(r.number)}`)
+  const left = rank ? PAD + RANK_W : PAD
+  if (rank) {
+    ctx.fillStyle = LIGHT.foreground
+    ctx.font = font(800, 44)
+    ctx.fillText(String(rank), PAD, top + 60)
+  }
+  const plateW = drawPlate(ctx, left, top, `${spacedSeries(r.series)} ${formatNumber(r.number)}`)
 
   // Right of the plate: the verdict, then availability and fancy pattern.
-  const x = PAD + plateW + 34
+  const x = left + plateW + 34
   const maxW = W - PAD - x
   const color = LIGHT.bands[r.band.key]
   const word = tr(lang, 'verdicts')[r.band.key]
@@ -116,6 +142,7 @@ function drawItem(ctx, y, r, { lang, showWorking, available }) {
   ctx.fillText(word, x + 46, top + 38)
 
   const tags = []
+  if (r.priority) tags.push({ text: `${priorityDots(r.priority)} ${tr(lang, 'priorityLevels')[r.priority]}`, color: LIGHT.foreground })
   if (available) tags.push({ text: `✓ ${tr(lang, 'available')}*`, color: LIGHT.foreground })
   if (r.fancy.length) {
     const p = PATTERN_BY_KEY[r.fancy[0].key]
@@ -138,17 +165,18 @@ function drawItem(ctx, y, r, { lang, showWorking, available }) {
   const band = lang === 'ta' ? r.band.labelTa : r.band.label
   if (showWorking) {
     ctx.fillStyle = LIGHT.foreground
-    fitFont(ctx, workingLong(r), 600, 32, W - 2 * PAD)
-    ctx.fillText(workingLong(r), PAD, ly)
+    fitFont(ctx, workingLong(r), 600, 32, W - PAD - left)
+    ctx.fillText(workingLong(r), left, ly)
     ly += 40
   }
   ctx.fillStyle = LIGHT.muted
-  fitFont(ctx, band, 600, 28, W - 2 * PAD)
-  ctx.fillText(band, PAD, ly)
+  fitFont(ctx, band, 600, 28, W - PAD - left)
+  ctx.fillText(band, left, ly)
 }
 
 function drawPage(results, opts) {
-  const { lang, listName, total, part, parts, showWorking, availableBySeries, now } = opts
+  const { lang, listName, total, part, parts, showWorking, availableBySeries, now, ranked, grouped, firstRank } = opts
+  const headings = headingsOn(results, grouped)
   const isAvailable = (r) => !!availableBySeries[r.series]?.numbers?.includes(r.number)
   const pasted = oldestPaste(results, availableBySeries)
 
@@ -158,7 +186,7 @@ function drawPage(results, opts) {
   const note = pasted !== null ? wrap(probe, tr(lang, 'exportAvailNote', formatDate(pasted, lang)), W - 2 * PAD) : []
   const footerH = 46 + note.length * 36 + 52 + PAD
   const headerH = 200
-  const H = headerH + results.length * itemHeight(showWorking) + footerH
+  const H = headerH + results.length * itemHeight(showWorking) + headings.size * GROUP_HEADING_H + footerH
 
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -193,12 +221,21 @@ function drawPage(results, opts) {
   ctx.fillText(sub, PAD, 150)
 
   let y = headerH - 16
-  for (const r of results) {
-    ctx.fillStyle = LIGHT.border
-    ctx.fillRect(PAD, y, W - 2 * PAD, 2)
-    drawItem(ctx, y, r, { lang, showWorking, available: isAvailable(r) })
+  results.forEach((r, i) => {
+    if (headings.has(i)) {
+      if (i > 0) {
+        ctx.fillStyle = LIGHT.border
+        ctx.fillRect(PAD, y, W - 2 * PAD, 2)
+      }
+      drawHeading(ctx, y, r.priority, lang)
+      y += GROUP_HEADING_H
+    } else {
+      ctx.fillStyle = LIGHT.border
+      ctx.fillRect(PAD, y, W - 2 * PAD, 2)
+    }
+    drawItem(ctx, y, r, { lang, showWorking, available: isAvailable(r), rank: ranked ? firstRank + i : null })
     y += itemHeight(showWorking)
-  }
+  })
   ctx.fillStyle = LIGHT.borderStrong
   ctx.fillRect(PAD, y, W - 2 * PAD, 2)
 
@@ -230,8 +267,24 @@ async function loadFonts(sample) {
 /**
  * @returns {Promise<File[]>} one PNG per part.
  */
-export async function renderWishlistImages({ listName, results, lang, showWorking, availableBySeries = {}, now = Date.now() }) {
-  const sample = [listName, ...Object.values(translate(lang, 'verdicts')), translate(lang, 'available'), 'எண்', '✓✦→']
+export async function renderWishlistImages({
+  listName,
+  results,
+  lang,
+  showWorking,
+  availableBySeries = {},
+  now = Date.now(),
+  ranked = false,
+  grouped = false,
+}) {
+  const sample = [
+    listName,
+    ...Object.values(translate(lang, 'verdicts')),
+    ...Object.values(translate(lang, 'priorityGroups')),
+    translate(lang, 'available'),
+    'எண்',
+    '✓✦→●○',
+  ]
     .join(' ')
   await loadFonts(sample)
   const pages = chunk(results, IMAGE_PAGE_SIZE)
@@ -246,6 +299,9 @@ export async function renderWishlistImages({ listName, results, lang, showWorkin
       showWorking,
       availableBySeries,
       now,
+      ranked,
+      grouped,
+      firstRank: i * IMAGE_PAGE_SIZE + 1,
     })
     const blob = await new Promise((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png'),

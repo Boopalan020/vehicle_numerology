@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatNumber, spacedSeries, summarize } from '../lib/numerology.js'
-import { NAME_MAX, listResults, recentFirst, summarizeList } from '../lib/wishlist.js'
-import { IMAGE_PAGE_SIZE, chunk } from '../lib/exportWishlist.js'
+import { NAME_MAX, PRIORITIES, groupByPriority, hasPriorities, listResults, priorityIn, recentFirst, summarizeList } from '../lib/wishlist.js'
+import { IMAGE_PAGE_SIZE, chunk, priorityDots } from '../lib/exportWishlist.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { useEscape } from '../lib/useEscape.js'
 import { FullPlate } from './Plate.jsx'
@@ -30,6 +30,66 @@ export function HeartIcon({ filled, size = 20 }) {
 
 const plateText = (p) => `${spacedSeries(p.series)} ${formatNumber(p.number)}`
 
+// High · Medium · Low as three toggle buttons; tapping the chosen one clears
+// it. tone="dark" for the save message, which sits on the dark ink colour.
+export function PriorityPicker({ value, onChange, tone = 'light', labelId }) {
+  const { t } = useLang()
+  const levels = t('priorityLevels')
+  const base = 'min-h-11 min-w-0 flex-1 rounded-xl px-2 text-[15px] font-bold whitespace-nowrap'
+  const look =
+    tone === 'dark'
+      ? (on) => (on ? 'bg-accent text-accent-foreground' : 'border border-background/40 text-background')
+      : (on) => (on ? 'bg-foreground text-background' : 'border border-border-strong text-foreground')
+  return (
+    <div role="group" aria-labelledby={labelId} className="flex min-w-0 flex-1 basis-56 gap-1.5">
+      {PRIORITIES.map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-pressed={value === p}
+          onClick={() => onChange(value === p ? null : p)}
+          className={`${base} ${look(value === p)}`}
+        >
+          {levels[p]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Compact picker for a row in a list. It's a real <select>, so a phone opens
+// its own chooser; the visible pill shows the dots and the level.
+function PrioritySelect({ value, onChange, plate }) {
+  const { t } = useLang()
+  const levels = t('priorityLevels')
+  return (
+    <label
+      className={`relative inline-flex min-h-11 items-center rounded-full border pr-8 pl-3 text-[15px] font-bold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground ${value ? 'border-border-strong text-foreground' : 'border-dashed border-border-strong text-muted'}`}
+    >
+      <span aria-hidden="true" className="pointer-events-none flex items-center gap-1.5">
+        <span className="tracking-[0.08em]">{priorityDots(value)}</span>
+        {value ? levels[value] : t('prioritySet')}
+      </span>
+      <select
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+        aria-label={t('priorityFor', plateText(plate))}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {PRIORITIES.map((p) => (
+          <option key={p} value={p}>
+            {priorityDots(p)} {levels[p]}
+          </option>
+        ))}
+        <option value="">{t('priorityNone')}</option>
+      </select>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3">
+        <path d="M3 4.5l3 3 3-3" />
+      </svg>
+    </label>
+  )
+}
+
 function NameField({ value, onChange, inputRef, label }) {
   const { t } = useLang()
   return (
@@ -57,15 +117,25 @@ export function SaveSheet({ plate, wishlists, onClose }) {
   const inputRef = useRef(null)
   const doneRef = useRef(null)
   const inLists = wishlists.listsWith(plate)
+  // Starts from the priority it already has in a list, if any.
+  const [priority, setPriority] = useState(() => {
+    const first = wishlists.lists.find((l) => inLists.includes(l.id))
+    return priorityIn(first, plate)
+  })
 
   useEffect(() => {
     if (adding) inputRef.current?.focus()
   }, [adding])
 
+  function choosePriority(p) {
+    setPriority(p)
+    for (const id of inLists) wishlists.setPriority(id, plate, p)
+  }
+
   function create(e) {
     e.preventDefault()
     if (!name.trim()) return
-    wishlists.create(name, plate)
+    wishlists.create(name, { ...plate, priority })
     if (firstTime) onClose('created', name.trim())
     else {
       setName('')
@@ -89,7 +159,7 @@ export function SaveSheet({ plate, wishlists, onClose }) {
                   <input
                     type="checkbox"
                     checked={on}
-                    onChange={() => (on ? wishlists.remove(l.id, plate) : wishlists.add(l.id, plate))}
+                    onChange={() => (on ? wishlists.remove(l.id, plate) : wishlists.add(l.id, { ...plate, priority }))}
                     className="h-5 w-5 shrink-0 accent-[var(--foreground)]"
                   />
                   <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{l.name}</span>
@@ -100,6 +170,14 @@ export function SaveSheet({ plate, wishlists, onClose }) {
           })}
         </ul>
       )}
+
+      <div className="flex flex-col gap-1.5">
+        <span id="save-priority" className="font-semibold">
+          {t('priority')}
+          {!firstTime && <span className="font-normal text-muted"> · {t('priorityHint')}</span>}
+        </span>
+        <PriorityPicker value={priority} onChange={choosePriority} labelId="save-priority" />
+      </div>
 
       {adding ? (
         <form onSubmit={create} className="flex flex-col gap-3">
@@ -127,19 +205,37 @@ export function SaveSheet({ plate, wishlists, onClose }) {
   )
 }
 
-// "♥ Saved to “Dad's Innova”  Change" — confirms a one-tap save, then fades.
-export function SavedToast({ toast, onChange, onOpen, onDismiss }) {
+// "♥ Saved to “Dad's Innova”  Change", with High · Medium · Low underneath —
+// confirms a one-tap save, then fades. It stays while a finger, the mouse or
+// the keyboard is on it, and closes soon after a priority is picked.
+export function SavedToast({ toast, priority, onPriority, onChange, onOpen, onDismiss }) {
   const { t } = useLang()
+  const [holding, setHolding] = useState(false)
+  const [picked, setPicked] = useState(false)
   useEffect(() => {
-    if (!toast) return
-    const id = setTimeout(onDismiss, 5000)
+    setPicked(false)
+    setHolding(false)
+  }, [toast])
+  useEffect(() => {
+    if (!toast || holding) return
+    const id = setTimeout(onDismiss, picked ? 1500 : 6000)
     return () => clearTimeout(id)
-  }, [toast, onDismiss])
+  }, [toast, onDismiss, holding, picked, priority])
 
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[45] flex justify-center px-4">
       {toast && (
-        <div className="pointer-events-auto flex max-w-md min-w-0 items-center gap-3 rounded-2xl bg-foreground py-2 pr-2 pl-4 text-background shadow-[0_8px_24px_rgba(22,24,29,0.25)]">
+        <div
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setHolding(true)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setHolding(false)}
+          onPointerDown={() => setHolding(true)}
+          onFocus={() => setHolding(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setHolding(false)
+          }}
+          className="pointer-events-auto flex w-full max-w-md min-w-0 flex-col gap-1.5 rounded-2xl bg-foreground py-2 pr-2 pl-4 text-background shadow-[0_8px_24px_rgba(22,24,29,0.25)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
           <HeartIcon filled size={18} />
           <span className="min-w-0 truncate font-semibold">
             {t('savedToastParts')[0]}
@@ -160,6 +256,22 @@ export function SavedToast({ toast, onChange, onOpen, onDismiss }) {
           >
             {t('change')}
           </button>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 pb-1">
+            <span id="toast-priority" className="shrink-0 text-sm font-semibold opacity-80">
+              {t('priority')}
+            </span>
+            <PriorityPicker
+              tone="dark"
+              value={priority}
+              labelId="toast-priority"
+              onChange={(p) => {
+                onPriority(p)
+                setPicked(true)
+                setHolding(false)
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
@@ -264,6 +376,9 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
   const results = useMemo(() => listResults(list), [list])
   const summary = summarizeList(results, availableBySeries)
   const isAvailable = (r) => !!availableBySeries[r.series]?.numbers?.includes(r.number)
+  // Headings only once the list uses priorities; until then it looks as before.
+  const grouped = hasPriorities(list)
+  const groups = grouped ? groupByPriority(results) : [{ priority: null, results }]
 
   useEffect(() => {
     backRef.current?.focus()
@@ -360,10 +475,20 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
         {results.length === 0 ? (
           <p className="m-0 max-w-md text-[17px] text-muted">{t('listEmptyHint')}</p>
         ) : (
+          groups.map((g) => (
+          <section key={g.priority ?? 'none'} aria-labelledby={grouped ? `group-${g.priority ?? 'none'}` : undefined} className="flex flex-col gap-2">
+          {grouped && (
+            <h3 id={`group-${g.priority ?? 'none'}`} className="m-0 flex items-center gap-2 text-[16px] font-extrabold">
+              <span aria-hidden="true" className="tracking-[0.08em]">{priorityDots(g.priority)}</span>
+              {t('priorityGroups')[g.priority ?? 'none']}
+              <span className="font-semibold text-muted">· {g.results.length}</span>
+            </h3>
+          )}
           <ul className="m-0 list-none overflow-hidden rounded-2xl border border-border p-0">
-            {results.map((r) => (
+            {g.results.map((r) => (
               <li key={`${r.series}:${r.number}`} className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 last:border-b-0">
-                <button type="button" onClick={() => onSelect(r)} className="flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-lg text-left">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                <button type="button" onClick={() => onSelect(r)} className="flex min-w-0 flex-col items-start gap-1.5 rounded-lg text-left">
                   <FullPlate series={r.series} number={r.number} small />
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Verdict band={r.band} className="text-[16px]" />
@@ -371,6 +496,8 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
                     <FancyTag fancy={r.fancy} />
                   </span>
                 </button>
+                <PrioritySelect value={r.priority} plate={r} onChange={(p) => wishlists.setPriority(list.id, r, p)} />
+                </div>
                 <button
                   type="button"
                   onClick={() => wishlists.remove(list.id, r)}
@@ -382,6 +509,8 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
               </li>
             ))}
           </ul>
+          </section>
+          ))
         )}
       </div>
 
@@ -473,6 +602,8 @@ export function ExportSheet({ list, onClose, onImage, onPdf }) {
   const { t } = useLang()
   const [format, setFormat] = useState('image')
   const [showWorking, setShowWorking] = useState(true)
+  const prioritised = hasPriorities(list)
+  const [order, setOrder] = useState('priority') // 'priority' | 'best'
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const doneRef = useRef(null)
@@ -481,14 +612,14 @@ export function ExportSheet({ list, onClose, onImage, onPdf }) {
 
   async function run() {
     if (format === 'pdf') {
-      onPdf(list, showWorking)
+      onPdf(list, showWorking, order)
       onClose()
       return
     }
     setBusy(true)
     setFailed(false)
     try {
-      await onImage(list, showWorking)
+      await onImage(list, showWorking, order)
       onClose()
     } catch {
       setFailed(true)
@@ -517,6 +648,21 @@ export function ExportSheet({ list, onClose, onImage, onPdf }) {
         {option('image', t('exportImage'), t('exportImageHint'))}
         {option('pdf', t('exportPdf'), t('exportPdfHint'))}
       </fieldset>
+      {prioritised && (
+        <fieldset className="m-0 flex flex-wrap items-center gap-x-4 border-0 p-0">
+          <legend className="sr-only">{t('exportOrder')}</legend>
+          <span aria-hidden="true" className="font-semibold">{t('exportOrder')}</span>
+          {[
+            ['priority', t('exportOrderPriority')],
+            ['best', t('exportOrderBest')],
+          ].map(([value, label]) => (
+            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input type="radio" name="export-order" value={value} checked={order === value} onChange={() => setOrder(value)} className="h-5 w-5 accent-[var(--foreground)]" />
+              <span className="text-[15px] font-semibold">{label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
         <input type="checkbox" checked={showWorking} onChange={(e) => setShowWorking(e.target.checked)} className="h-5 w-5 accent-[var(--foreground)]" />
         <span className="text-[15px] font-semibold">{t('exportWorking')}</span>

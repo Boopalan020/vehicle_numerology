@@ -12,6 +12,10 @@ import {
   removeFromList,
   renameList,
   summarizeList,
+  setPriority,
+  priorityIn,
+  hasPriorities,
+  groupByPriority,
 } from './wishlist.js'
 import { chunk, fileName, oldestPaste, workingLong, workingShort } from './exportWishlist.js'
 import { calculateOne } from './numerology.js'
@@ -82,7 +86,7 @@ describe('wishlists', () => {
     let s = addToList(twoLists(), 'a', B)
     const results = listResults(s.lists[0])
     expect(results.map((r) => r.number)).toEqual([8502, 1234]) // Very lucky before Weak
-    expect(summarizeList(results, { TN52AH: { numbers: [8502], updatedAt: 1 } })).toEqual({ count: 2, lucky: 1, available: 1 })
+    expect(summarizeList(results, { TN52AH: { numbers: [8502], updatedAt: 1 } })).toEqual({ count: 2, lucky: 1, available: 1, high: 0 })
   })
 })
 
@@ -108,5 +112,57 @@ describe('export helpers', () => {
     const avail = { TN52AH: { numbers: [8502], updatedAt: 50 }, TN09AB: { numbers: [1234], updatedAt: 20 } }
     expect(oldestPaste(results, avail)).toBe(20)
     expect(oldestPaste(results, {})).toBe(null)
+  })
+})
+
+describe('priorities', () => {
+  const C = { series: 'TN52AH', number: 7777 }
+  function threeIn() {
+    let s = createList(EMPTY_WISHLISTS, 'Car', A, 1, 'a')
+    s = addToList(s, 'a', B, 2)
+    s = addToList(s, 'a', { ...C, priority: 2 }, 3)
+    return s
+  }
+
+  it('starts a new entry with the priority it was saved with, ignoring junk', () => {
+    const s = threeIn()
+    expect(priorityIn(s.lists[0], C)).toBe(2)
+    expect(priorityIn(s.lists[0], A)).toBe(null)
+    const bad = createList(EMPTY_WISHLISTS, 'X', { ...A, priority: 9 }, 1, 'x')
+    expect(bad.lists[0].items[0]).not.toHaveProperty('priority')
+  })
+
+  it('sets and clears a priority in one list only, and marks the list changed', () => {
+    let s = threeIn()
+    s = createList(s, 'Bike', A, 4, 'b')
+    s = setPriority(s, 'a', A, 1, 10)
+    expect(priorityIn(s.lists[0], A)).toBe(1)
+    expect(priorityIn(s.lists[1], A)).toBe(null)
+    expect(s.lists[0].updatedAt).toBe(10)
+    s = setPriority(s, 'a', A, null, 11)
+    expect(s.lists[0].items[0]).not.toHaveProperty('priority')
+    expect(hasPriorities(s.lists[0])).toBe(true) // C is still Medium
+  })
+
+  it('leaves a list alone when the number is not in it', () => {
+    const s = threeIn()
+    expect(setPriority(s, 'a', { series: 'KA01AA', number: 1 }, 1, 99).lists[0].updatedAt).toBe(3)
+  })
+
+  it('orders by priority then luck, or by luck alone', () => {
+    let s = setPriority(threeIn(), 'a', B, 1, 5)
+    const byPriority = listResults(s.lists[0])
+    expect(byPriority.map((r) => r.priority)).toEqual([1, 2, null])
+    expect(byPriority[0].number).toBe(1234)
+    const best = listResults(s.lists[0], 'best')
+    const plain = listResults(createList(EMPTY_WISHLISTS, 'P', A, 1, 'p').lists[0])
+    expect(best).toHaveLength(3)
+    expect(plain[0].priority).toBe(null)
+    expect(groupByPriority(byPriority).map((g) => [g.priority, g.results.length])).toEqual([
+      [1, 1],
+      [2, 1],
+      [null, 1],
+    ])
+    expect(summarizeList(byPriority).high).toBe(1)
   })
 })

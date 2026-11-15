@@ -181,6 +181,22 @@ Tap ♡ on any number, in the list or in **Why this number**, to save it.
 - The "Saved to" message after a save names the list; tap the name to open
   it.
 
+#### Priority
+
+Each saved number can have a priority in its list: **High**, **Medium** or
+**Low** (shown as ●●●, ●●○, ●○○). It's how much you want that number, separate
+from its verdict, and the same number can rank differently in two lists.
+
+- The "Saved to" message has **High · Medium · Low** buttons. Tap one to set
+  it, or ignore them and the number is saved without a priority. The message
+  stays while you're touching it.
+- The save sheet (first save, **Change**, or ♡ on a saved number) has the same
+  buttons; they apply to every list ticked there.
+- In a list, each number has a priority pill; tap it to change or clear it.
+- Once a list uses priorities, its numbers are grouped under High, Medium,
+  Low and No priority headings, luckiest first inside each. A list with no
+  priorities looks as before.
+
 Wishlists are saved on this device only. Clearing your browser data removes
 them, so export the ones you want to keep.
 
@@ -193,6 +209,11 @@ them, so export the ones you want to keep.
   the share menu; on a computer they download.
 - **PDF**: one summary table with every number, for printing or keeping.
   Your browser's print window opens; choose **Save as PDF**.
+
+When a list uses priorities, exports number every row 1, 2, 3… so you can
+say "my 2nd choice" at the counter, and show each number's priority. **Order**
+in the export sheet picks **By priority** (grouped under High, Medium, Low
+headings) or **Best first** (luckiest first, priority shown alongside).
 
 Both show each number's verdict and chart name, whether it's available or
 fancy, the date, and the site address. **Show how each total is worked out**

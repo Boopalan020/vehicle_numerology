@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { formatNumber, spacedSeries } from '../lib/numerology.js'
 import { PATTERN_BY_KEY } from '../lib/fancy.js'
-import { SITE_ADDRESS, formatDate, oldestPaste, workingShort } from '../lib/exportWishlist.js'
+import { SITE_ADDRESS, formatDate, oldestPaste, priorityDots, workingShort } from '../lib/exportWishlist.js'
+import { groupByPriority } from '../lib/wishlist.js'
 import { LIGHT } from '../lib/verdictIcons.js'
 import { useLang } from '../lib/LangContext.jsx'
 
@@ -16,7 +17,7 @@ import { useLang } from '../lib/LangContext.jsx'
 // top of every printed page.
 export function PrintWishlist({ job, onDone }) {
   const { t, lang, verdict, bandLabel, fancyLabel } = useLang()
-  const { list, results, showWorking, availableBySeries, now } = job
+  const { list, results, showWorking, availableBySeries, now, ranked = false, grouped = false } = job
 
   useEffect(() => {
     const previousTitle = document.title
@@ -40,13 +41,17 @@ export function PrintWishlist({ job, onDone }) {
   const pasted = oldestPaste(results, availableBySeries)
   const cell = { padding: '7px 10px 7px 0', borderBottom: `1px solid ${LIGHT.border}`, verticalAlign: 'top', textAlign: 'left' }
   const head = { ...cell, borderBottom: `2px solid ${LIGHT.foreground}`, fontSize: '11pt', color: LIGHT.muted, fontWeight: 700 }
+  const columns = 3 + (showWorking ? 1 : 0) + (ranked ? 2 : 0)
+  const levels = t('priorityLevels')
+  const groups = grouped ? groupByPriority(results) : [{ priority: null, results }]
+  const rankOf = new Map(results.map((r, i) => [r, i + 1]))
 
   return createPortal(
     <div className="print-only" style={{ color: LIGHT.foreground, background: '#fff', fontFamily: 'var(--font-sans)', fontSize: '12pt', lineHeight: 1.35 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th colSpan={showWorking ? 4 : 3} style={{ textAlign: 'left', paddingBottom: '10px', fontWeight: 400 }}>
+            <th colSpan={columns} style={{ textAlign: 'left', paddingBottom: '10px', fontWeight: 400 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px' }}>
                 <span style={{ fontSize: '22pt', fontWeight: 800 }}>{list.name}</span>
                 <span style={{ fontSize: '15pt', fontWeight: 800, whiteSpace: 'nowrap' }}>
@@ -59,15 +64,37 @@ export function PrintWishlist({ job, onDone }) {
             </th>
           </tr>
           <tr>
+            {ranked && <th style={{ ...head, width: '28px' }}>{t('exportColRank')}</th>}
+            {ranked && <th style={head}>{t('exportColPriority')}</th>}
             <th style={head}>{t('exportColNumber')}</th>
             <th style={head}>{t('exportColVerdict')}</th>
             {showWorking && <th style={head}>{t('exportColWorking')}</th>}
             <th style={head}>{t('exportColNotes')}</th>
           </tr>
         </thead>
-        <tbody>
-          {results.map((r) => (
+        {groups.map((g) => (
+        <tbody key={g.priority ?? 'none'}>
+          {grouped && (
+            <tr style={{ breakAfter: 'avoid' }}>
+              <td colSpan={columns} style={{ padding: '14px 0 6px', borderBottom: `1.5px solid ${LIGHT.foreground}`, fontWeight: 800, fontSize: '13pt' }}>
+                <span style={{ letterSpacing: '1px' }}>{priorityDots(g.priority)}</span> {t('priorityGroups')[g.priority ?? 'none']} ({g.results.length})
+              </td>
+            </tr>
+          )}
+          {g.results.map((r) => (
             <tr key={`${r.series}:${r.number}`} style={{ breakInside: 'avoid' }}>
+              {ranked && <td style={{ ...cell, fontWeight: 800, fontSize: '13pt' }}>{rankOf.get(r)}</td>}
+              {ranked && (
+                <td style={{ ...cell, whiteSpace: 'nowrap', fontWeight: 700 }}>
+                  {r.priority ? (
+                    <>
+                      <span style={{ letterSpacing: '1px' }}>{priorityDots(r.priority)}</span> {levels[r.priority]}
+                    </>
+                  ) : (
+                    <span style={{ color: LIGHT.muted }}>–</span>
+                  )}
+                </td>
+              )}
               <td style={{ ...cell, fontFamily: 'var(--font-plate)', fontSize: '15pt', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: '0.5px' }}>
                 {spacedSeries(r.series)} {formatNumber(r.number)}
               </td>
@@ -85,6 +112,7 @@ export function PrintWishlist({ job, onDone }) {
             </tr>
           ))}
         </tbody>
+        ))}
       </table>
       <div style={{ marginTop: '14px', color: LIGHT.muted, fontSize: '10pt', breakInside: 'avoid' }}>
         {pasted !== null && <p style={{ margin: '0 0 4px' }}>{t('exportAvailNote', formatDate(pasted, lang))}</p>}
