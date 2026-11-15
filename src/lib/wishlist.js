@@ -8,6 +8,11 @@
 //   { lists: [{ id, name, createdAt, updatedAt, items: [{ series, number, addedAt, priority? }] }], lastUsedId }
 // priority is how much you want that number in that list: 1 High, 2 Medium,
 // 3 Low, or missing for none. The same number can rank differently in two lists.
+//
+// A list may also carry `order`: your own order inside a priority group, set
+// by dragging in Arrange — { "1": ["TN52AH:8515", "TN52AH:8016"], "none": [...] }.
+// A group with no entry stays luckiest first. Numbers missing from a group's
+// entry (newly added, or just moved in from another priority) go to its bottom.
 // Every function here is pure and returns a new state.
 
 import { calculateOne, compareBestFirst } from './numerology.js'
@@ -33,6 +38,27 @@ export function cleanName(name) {
 
 const samePlate = (item, series, number) => item.series === series && item.number === number
 
+/** "TN52AH:8515" — how a number is named inside a list's saved order. */
+export const plateKey = ({ series, number }) => `${series}:${number}`
+
+/** The key a priority group's order is saved under: "1", "2", "3" or "none". */
+export const groupKey = (priority) => (PRIORITIES.includes(priority) ? String(priority) : 'none')
+
+// Drops a number from every saved group order (it left the list, or its group).
+function withoutInOrder(order, key) {
+  if (!order) return order
+  const next = {}
+  for (const [g, keys] of Object.entries(order)) next[g] = keys.filter((k) => k !== key)
+  return next
+}
+
+// A number joining a group you've arranged goes to the end of your order.
+function joinGroup(order, priority, key) {
+  const g = groupKey(priority)
+  if (!order?.[g]?.length) return order
+  return { ...order, [g]: [...order[g].filter((k) => k !== key), key] }
+}
+
 function mapList(state, listId, fn) {
   return { ...state, lists: state.lists.map((l) => (l.id === listId ? fn(l) : l)) }
 }
@@ -52,7 +78,12 @@ export function addToList(state, listId, plate, now = Date.now()) {
   const next = mapList(state, listId, (l) =>
     l.items.some((it) => samePlate(it, series, number))
       ? l
-      : { ...l, updatedAt: now, items: [...l.items, newItem(plate, now)] },
+      : {
+          ...l,
+          updatedAt: now,
+          items: [...l.items, newItem(plate, now)],
+          ...(l.order ? { order: joinGroup(l.order, validPriority(plate.priority), plateKey(plate)) } : {}),
+        },
   )
   return { ...next, lastUsedId: listId }
 }
@@ -62,6 +93,7 @@ export function removeFromList(state, listId, { series, number }, now = Date.now
     ...l,
     updatedAt: now,
     items: l.items.filter((it) => !samePlate(it, series, number)),
+    ...(l.order ? { order: withoutInOrder(l.order, plateKey({ series, number })) } : {}),
   }))
 }
 
@@ -69,14 +101,37 @@ export function removeFromList(state, listId, { series, number }, now = Date.now
 export function setPriority(state, listId, { series, number }, priority, now = Date.now()) {
   const p = validPriority(priority)
   return mapList(state, listId, (l) => {
-    if (!l.items.some((it) => samePlate(it, series, number))) return l
+    const current = l.items.find((it) => samePlate(it, series, number))
+    if (!current || (validPriority(current.priority) ?? null) === (p ?? null)) return l
     const items = l.items.map((it) => {
       if (!samePlate(it, series, number)) return it
       const { priority: _old, ...rest } = it
       return p ? { ...rest, priority: p } : rest
     })
-    return { ...l, updatedAt: now, items }
+    // It joins the bottom of its new group, wherever it sat before.
+    const key = plateKey({ series, number })
+    const order = l.order && joinGroup(withoutInOrder(l.order, key), p, key)
+    return { ...l, updatedAt: now, items, ...(order ? { order } : {}) }
   })
+}
+
+/** Save your own order for one priority group (keys from plateKey). */
+export function setGroupOrder(state, listId, group, keys, now = Date.now()) {
+  return mapList(state, listId, (l) => ({ ...l, updatedAt: now, order: { ...l.order, [group]: [...keys] } }))
+}
+
+/** Back to luckiest first for one group. */
+export function resetGroupOrder(state, listId, group, now = Date.now()) {
+  return mapList(state, listId, (l) => {
+    if (!l.order?.[group]) return l
+    const { [group]: _gone, ...order } = l.order
+    return { ...l, updatedAt: now, order }
+  })
+}
+
+export function hasCustomOrder(list, group) {
+  const order = list.order ?? {}
+  return group === undefined ? Object.values(order).some((keys) => keys.length > 0) : (order[group]?.length ?? 0) > 0
 }
 
 /** This number's priority in a list, or null. */
@@ -118,12 +173,33 @@ const priorityRank = (r) => r.priority ?? PRIORITIES.length + 1
 
 /**
  * A list's plates as full results, each carrying its `priority` (or null).
- * 'priority': High, Medium, Low, then none — luckiest first inside each.
- * 'best': luckiest first, priority ignored.
+ * 'priority': High, Medium, Low, then none. Inside each, your own order if
+ *   you've arranged that group (anything not in it after, oldest first),
+ *   otherwise luckiest first.
+ * 'best': luckiest first, priority and your order ignored.
  */
 export function listResults(list, order = 'priority') {
-  const results = list.items.map((it) => ({ ...calculateOne(it.series, it.number), priority: validPriority(it.priority) ?? null }))
-  return results.sort(order === 'best' ? compareBestFirst : (a, b) => priorityRank(a) - priorityRank(b) || compareBestFirst(a, b))
+  const results = list.items.map((it) => ({
+    ...calculateOne(it.series, it.number),
+    priority: validPriority(it.priority) ?? null,
+    addedAt: it.addedAt ?? 0,
+  }))
+  if (order === 'best') return results.sort(compareBestFirst)
+  const saved = list.order ?? {}
+  const position = (r) => {
+    const keys = saved[groupKey(r.priority)]
+    if (!keys?.length) return null
+    const i = keys.indexOf(plateKey(r))
+    return i === -1 ? keys.length : i
+  }
+  return results.sort((a, b) => {
+    const byPriority = priorityRank(a) - priorityRank(b)
+    if (byPriority) return byPriority
+    const pa = position(a)
+    if (pa === null) return compareBestFirst(a, b) // group not arranged
+    const pb = position(b)
+    return pa - pb || a.addedAt - b.addedAt
+  })
 }
 
 /** Priority-ordered results in runs: [{ priority: 1, results }, …, { priority: null, results }]. */

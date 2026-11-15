@@ -9,6 +9,8 @@ import {
   listsWith,
   removeFromList,
   renameList,
+  resetGroupOrder,
+  setGroupOrder,
   setPriority,
 } from './wishlist.js'
 
@@ -36,6 +38,8 @@ export function useWishlists() {
     add: (listId, plate) => setState((s) => addToList(s, listId, plate)),
     remove: (listId, plate) => setState((s) => removeFromList(s, listId, plate)),
     setPriority: (listId, plate, priority) => setState((s) => setPriority(s, listId, plate, priority)),
+    setGroupOrder: (listId, group, keys) => setState((s) => setGroupOrder(s, listId, group, keys)),
+    resetGroupOrder: (listId, group) => setState((s) => resetGroupOrder(s, listId, group)),
     rename: (listId, name) => setState((s) => renameList(s, listId, name)),
     removeList: (listId) => setState((s) => deleteList(s, listId)),
   }

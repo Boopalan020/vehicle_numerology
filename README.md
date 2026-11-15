@@ -197,6 +197,21 @@ from its verdict, and the same number can rank differently in two lists.
   Low and No priority headings, luckiest first inside each. A list with no
   priorities looks as before.
 
+#### Your own order
+
+Inside each priority group (or a whole list without priorities), **Arrange**
+lets you put the numbers in your own order.
+
+- Arrange shows compact rows. Drag the ⠿ handle, or use ↑ ↓ to move a number
+  one place. Only the handle starts a drag, so scrolling is never affected.
+  Keyboards and screen readers are supported. Changes save as you go;
+  **Done**, Escape or the phone's back button leave Arrange.
+- A group you've arranged says **Your order** next to its heading; the others
+  say **Luckiest first**. **Reset to luckiest first** undoes it for that group.
+- A number added to an arranged group, or moved into it with the priority
+  pill, goes to the bottom.
+- The drag code (dnd-kit) loads only when Arrange is opened.
+
 Wishlists are saved on this device only. Clearing your browser data removes
 them, so export the ones you want to keep.
 
@@ -210,10 +225,11 @@ them, so export the ones you want to keep.
 - **PDF**: one summary table with every number, for printing or keeping.
   Your browser's print window opens; choose **Save as PDF**.
 
-When a list uses priorities, exports number every row 1, 2, 3… so you can
-say "my 2nd choice" at the counter, and show each number's priority. **Order**
-in the export sheet picks **By priority** (grouped under High, Medium, Low
-headings) or **Best first** (luckiest first, priority shown alongside).
+When a list uses priorities or your own order, exports number every row
+1, 2, 3… so you can say "my 2nd choice" at the counter, and show each
+number's priority. **Order** in the export sheet picks **Your order**
+(priority groups under High, Medium, Low headings, each in the order you
+arranged) or **Best first** (luckiest first, priority shown alongside).
 
 Both show each number's verdict and chart name, whether it's available or
 fancy, the date, and the site address. **Show how each total is worked out**

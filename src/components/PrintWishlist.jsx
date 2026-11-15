@@ -17,7 +17,7 @@ import { useLang } from '../lib/LangContext.jsx'
 // top of every printed page.
 export function PrintWishlist({ job, onDone }) {
   const { t, lang, verdict, bandLabel, fancyLabel } = useLang()
-  const { list, results, showWorking, availableBySeries, now, ranked = false, grouped = false } = job
+  const { list, results, showWorking, availableBySeries, now, ranked = false, grouped = false, showPriority = ranked } = job
 
   useEffect(() => {
     const previousTitle = document.title
@@ -41,7 +41,7 @@ export function PrintWishlist({ job, onDone }) {
   const pasted = oldestPaste(results, availableBySeries)
   const cell = { padding: '7px 10px 7px 0', borderBottom: `1px solid ${LIGHT.border}`, verticalAlign: 'top', textAlign: 'left' }
   const head = { ...cell, borderBottom: `2px solid ${LIGHT.foreground}`, fontSize: '11pt', color: LIGHT.muted, fontWeight: 700 }
-  const columns = 3 + (showWorking ? 1 : 0) + (ranked ? 2 : 0)
+  const columns = 3 + (showWorking ? 1 : 0) + (ranked ? 1 : 0) + (showPriority ? 1 : 0)
   const levels = t('priorityLevels')
   const groups = grouped ? groupByPriority(results) : [{ priority: null, results }]
   const rankOf = new Map(results.map((r, i) => [r, i + 1]))
@@ -65,7 +65,7 @@ export function PrintWishlist({ job, onDone }) {
           </tr>
           <tr>
             {ranked && <th style={{ ...head, width: '28px' }}>{t('exportColRank')}</th>}
-            {ranked && <th style={head}>{t('exportColPriority')}</th>}
+            {showPriority && <th style={head}>{t('exportColPriority')}</th>}
             <th style={head}>{t('exportColNumber')}</th>
             <th style={head}>{t('exportColVerdict')}</th>
             {showWorking && <th style={head}>{t('exportColWorking')}</th>}
@@ -84,7 +84,7 @@ export function PrintWishlist({ job, onDone }) {
           {g.results.map((r) => (
             <tr key={`${r.series}:${r.number}`} style={{ breakInside: 'avoid' }}>
               {ranked && <td style={{ ...cell, fontWeight: 800, fontSize: '13pt' }}>{rankOf.get(r)}</td>}
-              {ranked && (
+              {showPriority && (
                 <td style={{ ...cell, whiteSpace: 'nowrap', fontWeight: 700 }}>
                   {r.priority ? (
                     <>

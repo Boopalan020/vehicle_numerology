@@ -22,7 +22,7 @@ import { LoadMore } from './components/LoadMore.jsx'
 import { AvailablePanel } from './components/Available.jsx'
 import { mergeAvailable } from './lib/available.js'
 import { useWishlists } from './lib/useWishlists.js'
-import { hasPriorities, listResults, priorityIn } from './lib/wishlist.js'
+import { hasCustomOrder, hasPriorities, listResults, priorityIn } from './lib/wishlist.js'
 import { renderWishlistImages, shareOrDownload } from './lib/renderWishlistImage.js'
 import { ExportSheet, SaveSheet, SavedToast, WishlistsView } from './components/Wishlist.jsx'
 import { PrintWishlist } from './components/PrintWishlist.jsx'
@@ -201,11 +201,17 @@ export default function App() {
     return wishlists.lists.filter((l) => ids.includes(l.id)).map((l) => l.name)
   }
 
-  // Once a list uses priorities, exports number the rows 1, 2, 3 and show a
-  // Priority column; ordered by priority they also get High / Medium / Low headings.
+  // Once a list uses priorities or your own order, exports number the rows
+  // 1, 2, 3; with priorities they also show a Priority column, and in your
+  // order they get High / Medium / Low headings.
   function exportShape(list, order) {
-    const ranked = hasPriorities(list)
-    return { results: listResults(list, order), ranked, grouped: ranked && order === 'priority' }
+    const prioritised = hasPriorities(list)
+    return {
+      results: listResults(list, order),
+      ranked: prioritised || hasCustomOrder(list),
+      showPriority: prioritised,
+      grouped: prioritised && order === 'priority',
+    }
   }
 
   async function exportImage(list, showWorking, order) {

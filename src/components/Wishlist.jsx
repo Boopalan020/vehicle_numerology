@@ -1,6 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { formatNumber, spacedSeries, summarize } from '../lib/numerology.js'
-import { NAME_MAX, PRIORITIES, groupByPriority, hasPriorities, listResults, priorityIn, recentFirst, summarizeList } from '../lib/wishlist.js'
+import {
+  NAME_MAX,
+  PRIORITIES,
+  groupByPriority,
+  groupKey,
+  hasCustomOrder,
+  hasPriorities,
+  listResults,
+  priorityIn,
+  recentFirst,
+  summarizeList,
+} from '../lib/wishlist.js'
 import { IMAGE_PAGE_SIZE, chunk, priorityDots } from '../lib/exportWishlist.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { useEscape } from '../lib/useEscape.js'
@@ -10,6 +21,9 @@ import { FancyTag } from './FancyTag.jsx'
 import { AvailableTag } from './Available.jsx'
 import { Sheet, sheetButton, sheetPrimary } from './Sheet.jsx'
 import { VerdictBar } from './ResultsSummary.jsx'
+
+// The drag-and-drop code loads only when someone taps Arrange.
+const ArrangeGroup = lazy(() => import('./ArrangeGroup.jsx'))
 
 export function HeartIcon({ filled, size = 20 }) {
   return (
@@ -379,6 +393,10 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
   // Headings only once the list uses priorities; until then it looks as before.
   const grouped = hasPriorities(list)
   const groups = grouped ? groupByPriority(results) : [{ priority: null, results }]
+  // The one group being arranged ("1", "2", "3" or "none"); Escape and the
+  // phone's back button leave Arrange before they leave the list.
+  const [arranging, setArranging] = useState(null)
+  useEscape(arranging !== null, () => setArranging(null))
 
   useEffect(() => {
     backRef.current?.focus()
@@ -477,13 +495,44 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
         ) : (
           groups.map((g) => (
           <section key={g.priority ?? 'none'} aria-labelledby={grouped ? `group-${g.priority ?? 'none'}` : undefined} className="flex flex-col gap-2">
-          {grouped && (
-            <h3 id={`group-${g.priority ?? 'none'}`} className="m-0 flex items-center gap-2 text-[16px] font-extrabold">
-              <span aria-hidden="true" className="tracking-[0.08em]">{priorityDots(g.priority)}</span>
-              {t('priorityGroups')[g.priority ?? 'none']}
-              <span className="font-semibold text-muted">· {g.results.length}</span>
-            </h3>
+          {(grouped || g.results.length > 1) && (
+            <div className="flex min-h-11 items-center justify-between gap-2">
+              {grouped ? (
+                <h3 id={`group-${g.priority ?? 'none'}`} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-[16px] font-extrabold">
+                  <span aria-hidden="true" className="tracking-[0.08em]">{priorityDots(g.priority)}</span>
+                  {t('priorityGroups')[g.priority ?? 'none']}
+                  <span className="font-semibold text-muted">· {g.results.length}</span>
+                </h3>
+              ) : (
+                <span />
+              )}
+              {g.results.length > 1 && (
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-sm text-muted max-[359px]:hidden">
+                    {hasCustomOrder(list, groupKey(g.priority)) ? t('orderYours') : t('orderLuckiest')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setArranging(arranging === groupKey(g.priority) ? null : groupKey(g.priority))}
+                    aria-label={arranging === groupKey(g.priority) ? undefined : t('arrangeLabel', grouped ? t('priorityGroups')[groupKey(g.priority)] : list.name)}
+                    className={arranging === groupKey(g.priority) ? sheetPrimary : sheetButton}
+                  >
+                    {arranging === groupKey(g.priority) ? t('done') : t('arrange')}
+                  </button>
+                </span>
+              )}
+            </div>
           )}
+          {arranging === groupKey(g.priority) ? (
+            <Suspense fallback={<p className="m-0 text-muted">…</p>}>
+              <ArrangeGroup
+                results={g.results}
+                custom={hasCustomOrder(list, groupKey(g.priority))}
+                onChange={(keys) => wishlists.setGroupOrder(list.id, groupKey(g.priority), keys)}
+                onReset={() => wishlists.resetGroupOrder(list.id, groupKey(g.priority))}
+              />
+            </Suspense>
+          ) : (
           <ul className="m-0 list-none overflow-hidden rounded-2xl border border-border p-0">
             {g.results.map((r) => (
               <li key={`${r.series}:${r.number}`} className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 last:border-b-0">
@@ -509,6 +558,7 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
               </li>
             ))}
           </ul>
+          )}
           </section>
           ))
         )}
@@ -602,7 +652,8 @@ export function ExportSheet({ list, onClose, onImage, onPdf }) {
   const { t } = useLang()
   const [format, setFormat] = useState('image')
   const [showWorking, setShowWorking] = useState(true)
-  const prioritised = hasPriorities(list)
+  // Your order: priorities, or a group arranged by hand.
+  const prioritised = hasPriorities(list) || hasCustomOrder(list)
   const [order, setOrder] = useState('priority') // 'priority' | 'best'
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)

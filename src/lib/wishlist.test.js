@@ -16,6 +16,10 @@ import {
   priorityIn,
   hasPriorities,
   groupByPriority,
+  setGroupOrder,
+  resetGroupOrder,
+  hasCustomOrder,
+  plateKey,
 } from './wishlist.js'
 import { chunk, fileName, oldestPaste, workingLong, workingShort } from './exportWishlist.js'
 import { calculateOne } from './numerology.js'
@@ -164,5 +168,64 @@ describe('priorities', () => {
       [null, 1],
     ])
     expect(summarizeList(byPriority).high).toBe(1)
+  })
+})
+
+describe('your own order inside a priority group', () => {
+  const P = (number) => ({ series: 'TN52AH', number })
+  // 8016, 8515, 7777 all High; 1234 no priority.
+  function list() {
+    let s = createList(EMPTY_WISHLISTS, 'Car', { ...P(8016), priority: 1 }, 1, 'a')
+    s = addToList(s, 'a', { ...P(8515), priority: 1 }, 2)
+    s = addToList(s, 'a', { ...P(7777), priority: 1 }, 3)
+    s = addToList(s, 'a', P(1234), 4)
+    return s
+  }
+  const numbers = (s, order) => listResults(s.lists[0], order).map((r) => r.number)
+
+  it('keeps a group you arranged in your order, and the rest luckiest first', () => {
+    const before = numbers(list())
+    let s = setGroupOrder(list(), 'a', '1', [P(7777), P(8016), P(8515)].map(plateKey), 10)
+    expect(numbers(s)).toEqual([7777, 8016, 8515, 1234])
+    expect(hasCustomOrder(s.lists[0], '1')).toBe(true)
+    expect(hasCustomOrder(s.lists[0], 'none')).toBe(false)
+    expect(s.lists[0].updatedAt).toBe(10)
+    // Best first ignores it.
+    expect(numbers(s, 'best')).toEqual(numbers(list(), 'best'))
+    s = resetGroupOrder(s, 'a', '1', 11)
+    expect(numbers(s)).toEqual(before)
+    expect(hasCustomOrder(s.lists[0])).toBe(false)
+  })
+
+  it('puts a newcomer at the bottom of an arranged group', () => {
+    let s = setGroupOrder(list(), 'a', '1', [P(7777), P(8016), P(8515)].map(plateKey), 10)
+    s = addToList(s, 'a', { ...P(1111), priority: 1 }, 12)
+    expect(numbers(s).slice(0, 4)).toEqual([7777, 8016, 8515, 1111])
+    // Moving one in from another priority also lands at the bottom.
+    s = setPriority(s, 'a', P(1234), 1, 13)
+    expect(numbers(s)).toEqual([7777, 8016, 8515, 1111, 1234])
+  })
+
+  it('forgets a number’s place when it leaves the group or the list', () => {
+    let s = setGroupOrder(list(), 'a', '1', [P(7777), P(8016), P(8515)].map(plateKey), 10)
+    s = setPriority(s, 'a', P(7777), 2, 11)
+    expect(s.lists[0].order['1']).toEqual([P(8016), P(8515)].map(plateKey))
+    // Back to High: it rejoins at the bottom, not its old place.
+    s = setPriority(s, 'a', P(7777), 1, 12)
+    expect(numbers(s).slice(0, 3)).toEqual([8016, 8515, 7777])
+    s = removeFromList(s, 'a', P(8016), 13)
+    expect(s.lists[0].order['1']).toEqual([P(8515), P(7777)].map(plateKey))
+  })
+
+  it('leaves the order alone when the priority does not actually change', () => {
+    const s = setGroupOrder(list(), 'a', '1', [P(7777), P(8016), P(8515)].map(plateKey), 10)
+    expect(setPriority(s, 'a', P(7777), 1, 20).lists[0]).toBe(s.lists[0])
+  })
+
+  it('works on a list with no priorities at all', () => {
+    let s = createList(EMPTY_WISHLISTS, 'Bike', P(8016), 1, 'b')
+    s = addToList(s, 'b', P(1234), 2)
+    s = setGroupOrder(s, 'b', 'none', [P(1234), P(8016)].map(plateKey), 3)
+    expect(numbers(s)).toEqual([1234, 8016])
   })
 })
