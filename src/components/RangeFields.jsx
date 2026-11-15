@@ -15,13 +15,15 @@ function NumberField({ label, value, onCommit }) {
   return (
     <label
       htmlFor={id}
-      className="flex min-w-0 flex-1 cursor-text flex-col rounded-xl border border-border-strong bg-surface px-3.5 py-1.5 focus-within:border-foreground"
+      className="flex min-w-0 flex-1 cursor-text flex-col rounded-xl border border-input-border bg-surface px-3.5 py-1.5 focus-within:border-foreground"
     >
       <span className="text-sm text-muted">{label}</span>
       <input
         id={id}
         type="text"
         inputMode="numeric"
+        autoComplete="off"
+        spellCheck={false}
         maxLength={4}
         value={draft ?? formatNumber(value)}
         onFocus={(e) => {

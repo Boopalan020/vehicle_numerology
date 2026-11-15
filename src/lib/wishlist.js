@@ -97,6 +97,39 @@ export function removeFromList(state, listId, { series, number }, now = Date.now
   }))
 }
 
+/** What's needed to undo removing this number: its entry and its place in your order. */
+export function removedEntry(list, plate) {
+  const item = list.items.find((it) => samePlate(it, plate.series, plate.number))
+  if (!item) return null
+  const key = plateKey(plate)
+  const places = {}
+  for (const [g, keys] of Object.entries(list.order ?? {})) {
+    const i = keys.indexOf(key)
+    if (i !== -1) places[g] = i
+  }
+  return { item, places }
+}
+
+/** Undo: put a removed number back as it was — same priority, same place. */
+export function restoreToList(state, listId, entry, now = Date.now()) {
+  if (!entry) return state
+  const { item, places } = entry
+  return mapList(state, listId, (l) => {
+    if (l.items.some((it) => samePlate(it, item.series, item.number))) return l
+    let order = l.order
+    if (order) {
+      order = { ...order }
+      for (const [g, i] of Object.entries(places)) {
+        if (!order[g]) continue
+        const keys = [...order[g]]
+        keys.splice(Math.min(i, keys.length), 0, plateKey(item))
+        order[g] = keys
+      }
+    }
+    return { ...l, updatedAt: now, items: [...l.items, item], ...(order ? { order } : {}) }
+  })
+}
+
 /** Set (1–3) or clear (null) a saved number's priority in one list. */
 export function setPriority(state, listId, { series, number }, priority, now = Date.now()) {
   const p = validPriority(priority)

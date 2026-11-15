@@ -157,7 +157,7 @@ function PasteSheet({ series, existing, onCancel, onAdd }) {
             rows={8}
             placeholder={'7721\n7730\n7739'}
             spellCheck={false}
-            className="w-full resize-y rounded-xl border border-border-strong bg-background p-3 font-plate text-lg text-foreground placeholder:text-muted focus:border-foreground focus:outline-none"
+            className="w-full resize-y rounded-xl border border-input-border bg-background p-3 font-plate text-lg text-foreground placeholder:text-muted focus:border-foreground focus:outline-none"
           />
         </label>
         <p role="status" aria-live="polite" className="m-0 min-h-6 text-[15px] font-semibold">

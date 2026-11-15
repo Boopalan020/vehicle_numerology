@@ -20,6 +20,7 @@
   --muted: #545b66;              /* 6.9:1 on white */
   --border: #e3e7ec;
   --border-strong: #c9d0d8;
+  --input-border: #7e8691;       /* text-field edges — 3.3:1 on the page, 3.7:1 on white */
 
   --accent: #f2b705;             /* turmeric — only ever a fill under ink text (9.8:1) */
   --accent-foreground: #16181d;
@@ -52,6 +53,7 @@
   --muted: #a9b1bb;
   --border: #353b42;
   --border-strong: #4a525b;
+  --input-border: #7b848f;       /* 3.7:1 on cards, 4.2:1 on the page */
 
   --selected: #3a3220;
   --fancy: #7fb2ff;
@@ -76,6 +78,7 @@
     --muted: #a9b1bb;
     --border: #353b42;
     --border-strong: #4a525b;
+    --input-border: #7b848f;       /* 3.7:1 on cards, 4.2:1 on the page */
 
     --selected: #3a3220;
     --fancy: #7fb2ff;
@@ -100,6 +103,7 @@
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-input-border: var(--input-border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-selected: var(--selected);
@@ -146,6 +150,26 @@ body {
 :focus-visible {
   outline: 3px solid var(--fancy);
   outline-offset: 2px;
+}
+
+/* In a layer so utilities (like touch-none on the Arrange handle) still win. */
+@layer base {
+  /* No double-tap zoom on quick taps of hearts, pills and buttons. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+  }
+  /* Long headings, especially in Tamil, wrap into even lines. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 }
 
 /* Wishlist PDF export (src/components/PrintWishlist.jsx): while it's mounted,

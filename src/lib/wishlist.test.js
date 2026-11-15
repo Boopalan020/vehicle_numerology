@@ -20,6 +20,8 @@ import {
   resetGroupOrder,
   hasCustomOrder,
   plateKey,
+  removedEntry,
+  restoreToList,
 } from './wishlist.js'
 import { chunk, fileName, oldestPaste, workingLong, workingShort } from './exportWishlist.js'
 import { calculateOne } from './numerology.js'
@@ -227,5 +229,24 @@ describe('your own order inside a priority group', () => {
     s = addToList(s, 'b', P(1234), 2)
     s = setGroupOrder(s, 'b', 'none', [P(1234), P(8016)].map(plateKey), 3)
     expect(numbers(s)).toEqual([1234, 8016])
+  })
+})
+
+describe('undo removing a number', () => {
+  const P = (number) => ({ series: 'TN52AH', number })
+  it('puts it back with its priority and its place in your order', () => {
+    let s = createList(EMPTY_WISHLISTS, 'Car', { ...P(8016), priority: 1 }, 1, 'a')
+    s = addToList(s, 'a', { ...P(8515), priority: 1 }, 2)
+    s = addToList(s, 'a', { ...P(7777), priority: 1 }, 3)
+    s = setGroupOrder(s, 'a', '1', [P(8515), P(7777), P(8016)].map(plateKey), 4)
+    const entry = removedEntry(s.lists[0], P(7777))
+    s = removeFromList(s, 'a', P(7777), 5)
+    expect(s.lists[0].items).toHaveLength(2)
+    s = restoreToList(s, 'a', entry, 6)
+    expect(s.lists[0].order['1']).toEqual([P(8515), P(7777), P(8016)].map(plateKey))
+    expect(s.lists[0].items.find((i) => i.number === 7777)).toEqual({ ...P(7777), addedAt: 3, priority: 1 })
+    // Doing it twice does nothing more.
+    expect(restoreToList(s, 'a', entry, 7).lists[0]).toBe(s.lists[0])
+    expect(removedEntry(s.lists[0], P(1))).toBe(null)
   })
 })

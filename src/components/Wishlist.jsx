@@ -10,11 +10,13 @@ import {
   listResults,
   priorityIn,
   recentFirst,
+  removedEntry,
   summarizeList,
 } from '../lib/wishlist.js'
 import { IMAGE_PAGE_SIZE, chunk, priorityDots } from '../lib/exportWishlist.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { useEscape } from '../lib/useEscape.js'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { FullPlate } from './Plate.jsx'
 import { Verdict } from './Verdict.jsx'
 import { FancyTag } from './FancyTag.jsx'
@@ -115,7 +117,8 @@ function NameField({ value, onChange, inputRef, label }) {
         onChange={(e) => onChange(e.target.value)}
         maxLength={NAME_MAX}
         placeholder={t('namePlaceholder')}
-        className="min-h-12 rounded-xl border border-border-strong bg-background px-3.5 text-[17px] text-foreground placeholder:text-muted focus:border-foreground focus:outline-none"
+        autoComplete="off"
+        className="min-h-12 rounded-xl border border-input-border bg-background px-3.5 text-[17px] text-foreground placeholder:text-muted focus:border-foreground"
       />
     </label>
   )
@@ -384,6 +387,19 @@ function NewListForm({ wishlists }) {
 function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onExport }) {
   const { t } = useLang()
   const [mode, setMode] = useState(null) // null | 'menu' | 'rename' | 'delete'
+  // The number just removed with ♥, kept for a few seconds so it can be undone.
+  const [removed, setRemoved] = useState(null) // { entry, name }
+  const undoRef = useRef(null)
+  useEffect(() => {
+    if (!removed) return
+    undoRef.current?.focus({ preventScroll: true })
+    const id = setTimeout(() => setRemoved(null), 10000)
+    return () => clearTimeout(id)
+  }, [removed])
+  function removeNumber(r) {
+    setRemoved({ entry: removedEntry(list, r), name: plateText(r) })
+    wishlists.remove(list.id, r)
+  }
   const [name, setName] = useState(list.name)
   const backRef = useRef(null)
   const renameRef = useRef(null)
@@ -460,7 +476,8 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
                 value={name}
                 maxLength={NAME_MAX}
                 onChange={(e) => setName(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-lg font-bold text-foreground focus:border-foreground focus:outline-none"
+                autoComplete="off"
+                className="min-h-11 w-full rounded-xl border border-input-border bg-surface px-3 text-lg font-bold text-foreground focus:border-foreground"
               />
             </label>
             <button type="button" onClick={() => setMode(null)} className={sheetButton}>
@@ -549,7 +566,7 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
                 </div>
                 <button
                   type="button"
-                  onClick={() => wishlists.remove(list.id, r)}
+                  onClick={() => removeNumber(r)}
                   aria-label={t('removeFrom', `${spacedSeries(r.series)} ${formatNumber(r.number)}`, list.name)}
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border-strong"
                 >
@@ -564,8 +581,27 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
         )}
       </div>
 
-      {results.length > 0 && (
-        <div className="sticky bottom-0 border-t border-border bg-background px-4 py-3 sm:px-6">
+      <div className={`sticky bottom-0 flex flex-col gap-3 bg-background ${results.length > 0 || removed ? 'border-t border-border px-4 py-3 sm:px-6' : ''}`}>
+        <div aria-live="polite">
+          {removed && (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground py-1.5 pr-1.5 pl-4 text-background">
+              <span className="min-w-0 truncate font-semibold">{t('removedNumber', removed.name)}</span>
+              <button
+                ref={undoRef}
+                type="button"
+                onClick={() => {
+                  wishlists.restore(list.id, removed.entry)
+                  setRemoved(null)
+                  backRef.current?.focus({ preventScroll: true })
+                }}
+                className="h-11 shrink-0 rounded-xl bg-accent px-4 font-extrabold text-accent-foreground"
+              >
+                {t('undo')}
+              </button>
+            </div>
+          )}
+        </div>
+        {results.length > 0 && (
           <button
             type="button"
             onClick={() => onExport(list)}
@@ -573,8 +609,8 @@ function ListDetail({ list, availableBySeries, wishlists, onBack, onSelect, onEx
           >
             {t('exportThisList')}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   )
 }
@@ -586,6 +622,8 @@ export function WishlistsView({ wishlists, availableBySeries, initialListId = nu
   const { t } = useLang()
   const [openId, setOpenId] = useState(initialListId)
   const backRef = useRef(null)
+  const boxRef = useRef(null)
+  useFocusTrap(boxRef)
   const lastOpened = useRef(initialListId)
   const openList = wishlists.lists.find((l) => l.id === openId) ?? null
   const lists = recentFirst(wishlists.lists)
@@ -607,9 +645,9 @@ export function WishlistsView({ wishlists, availableBySeries, initialListId = nu
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="wishlists-title">
+    <div ref={boxRef} className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="wishlists-title">
       <div className="absolute inset-0 hidden bg-black/45 lg:block" onClick={onClose} />
-      <div className="relative z-10 flex h-full w-full flex-col overflow-y-auto bg-background lg:w-[520px] lg:border-l lg:border-border">
+      <div className="relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain bg-background lg:w-[520px] lg:border-l lg:border-border">
         {openList ? (
           <ListDetail
             key={openList.id}

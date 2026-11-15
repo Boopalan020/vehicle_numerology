@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useEscape } from '../lib/useEscape.js'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { digitSum, formatNumber, letterBreakdown } from '../lib/numerology.js'
 import { PATTERN_BY_KEY } from '../lib/fancy.js'
 import { useLang } from '../lib/LangContext.jsx'
@@ -144,6 +145,8 @@ export function DetailPanel({ result, onClose, ...save }) {
 export function DetailSheet({ result, onClose, always = false, ...save }) {
   const { t } = useLang()
   const closeRef = useRef(null)
+  const boxRef = useRef(null)
+  useFocusTrap(boxRef, result !== null)
 
   useEffect(() => {
     if (!result) return
@@ -153,9 +156,9 @@ export function DetailSheet({ result, onClose, always = false, ...save }) {
 
   if (!result) return null
   return (
-    <div className={`fixed inset-0 flex items-end ${always ? 'z-[55] justify-center sm:items-center sm:p-6' : 'z-50 lg:hidden'}`} role="dialog" aria-modal="true" aria-label={t('whyTitle')}>
+    <div ref={boxRef} className={`fixed inset-0 flex items-end ${always ? 'z-[55] justify-center sm:items-center sm:p-6' : 'z-50 lg:hidden'}`} role="dialog" aria-modal="true" aria-label={t('whyTitle')}>
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />
-      <div className={`relative z-10 flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-2.5 pb-6 ${always ? 'sm:max-w-md sm:rounded-2xl' : ''}`}>
+      <div className={`relative z-10 flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-[22px] bg-surface px-5 pt-2.5 pb-6 ${always ? 'sm:max-w-md sm:rounded-2xl' : ''}`}>
         <span aria-hidden="true" className="mx-auto h-1.5 w-11 rounded-full bg-border-strong" />
         <div className="flex items-start justify-between gap-3">
           <FullPlate series={result.series} number={result.number} />

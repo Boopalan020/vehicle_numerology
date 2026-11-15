@@ -175,7 +175,7 @@ Tap ♡ on any number, in the list or in **Why this number**, to save it.
   bar coloured by verdict. The list you changed last comes first, and
   **+ New wishlist** starts an empty one.
 - Tap a wishlist to see its numbers, luckiest first. Tap a number to see
-  why, or ♥ to remove it. The ⋯ menu renames or deletes the list, and
+  why, or ♥ to remove it (an **Undo** shows for 10 seconds and puts it back with its priority and place). The ⋯ menu renames or deletes the list, and
   **Export this list** sits at the bottom.
 - ←, Escape and the phone's back button step out one level at a time.
 - The "Saved to" message after a save names the list; tap the name to open
