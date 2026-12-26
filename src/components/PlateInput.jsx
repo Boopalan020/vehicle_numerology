@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { firstBadPlateCell } from '../lib/numerology.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { PlateFrame } from './Plate.jsx'
 
@@ -8,10 +8,11 @@ import { PlateFrame } from './Plate.jsx'
 const KIND = ['letter', 'letter', 'digit', 'digit', 'letter', 'letter']
 const OPTIONAL_INDEX = 5
 
-export function PlateInput({ value, onChange }) {
+// `cellRefs` is owned by the form, so a failed check can focus the cell to fix.
+export function PlateInput({ value, onChange, errorId, cellRefs: refs }) {
   const { t } = useLang()
   const chars = (value ?? '').padEnd(6, ' ').slice(0, 6).split('')
-  const refs = useRef([])
+  const badCell = errorId ? firstBadPlateCell(value) : -1
 
   function setChar(i, raw) {
     const ch = raw.slice(-1)
@@ -64,6 +65,8 @@ export function PlateInput({ value, onChange }) {
         onChange={(e) => setChar(i, e.target.value)}
         onKeyDown={(e) => handleKeyDown(i, e)}
         onFocus={(e) => e.target.select()}
+        aria-invalid={i === badCell ? true : undefined}
+        aria-describedby={i === badCell ? errorId : undefined}
         inputMode={KIND[i] === 'digit' ? 'numeric' : 'text'}
         autoCapitalize="characters"
         autoComplete="off"
@@ -72,7 +75,7 @@ export function PlateInput({ value, onChange }) {
         // Cells read as plate lettering, not form boxes: no border, just an
         // underline that marks each slot — dashed on the optional sixth.
         className={`${cellSize} shrink-0 rounded-none border-b-[3px] bg-transparent text-center font-plate leading-none font-bold text-plate-ink focus:bg-plate-focus focus:outline-none ${
-          isOptional ? 'border-dashed border-[#9aa3ad]' : 'border-[#c9d0d8]'
+          i === badCell ? 'border-[#b42318]' : isOptional ? 'border-dashed border-[#9aa3ad]' : 'border-[#c9d0d8]'
         }`}
       />,
     )

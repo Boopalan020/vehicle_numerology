@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { compareBestFirst, formatNumber, isValidPlateSeries, spacedSeries, summarize } from './lib/numerology.js'
+import { compareBestFirst, firstBadPlateCell, formatNumber, isValidPlateSeries, spacedSeries, summarize } from './lib/numerology.js'
 import { matchesFancyFilter, summarizeFancy } from './lib/fancy.js'
 import { useLocalStorage } from './lib/useLocalStorage.js'
 import { useNumerologyWorker } from './lib/useNumerologyWorker.js'
@@ -108,6 +108,7 @@ export default function App() {
   const [errorCode, setErrorCode] = useState('')
   const [calculating, setCalculating] = useState(false)
   const toRef = useRef(null)
+  const plateCells = useRef([])
   // The results' heading differs by screen size; only one is ever shown.
   const phoneHeading = useRef(null)
   const wideHeading = useRef(null)
@@ -192,9 +193,16 @@ export default function App() {
 
   function handleCheck(e) {
     e.preventDefault()
+    if (calculating) return
+    if (!isValidPlateSeries(series)) {
+      setErrorCode('INVALID_SERIES')
+      plateCells.current[firstBadPlateCell(series)]?.focus()
+      return
+    }
     if (range.to < range.from) {
       setErrorCode('TO_BEFORE_FROM')
       toRef.current?.focus()
+      toRef.current?.select()
       return
     }
     startCalculate(series, range.from, range.to)
@@ -324,6 +332,13 @@ export default function App() {
   const hasResults = checked !== null
   const rangeError = errorCode === 'TO_BEFORE_FROM'
 
+  const plateError = errorCode === 'INVALID_SERIES'
+
+  function changeSeries(next) {
+    setSeries(next)
+    if (plateError) setErrorCode('')
+  }
+
   function changeRange(next) {
     setRange(next)
     if (rangeError) setErrorCode('')
@@ -338,9 +353,16 @@ export default function App() {
           {t('plateLabel')}
         </span>
         <div role="group" aria-labelledby="plate-label">
-          <PlateInput value={series} onChange={setSeries} />
+          <PlateInput value={series} onChange={changeSeries} errorId={plateError ? 'plate-error' : undefined} cellRefs={plateCells} />
         </div>
-        <span className="text-sm text-muted">{t('plateFormatHint')}</span>
+        {/* The error spells out the same format, so it takes the hint's place. */}
+        {plateError ? (
+          <p id="plate-error" role="alert" className="m-0 font-semibold text-danger">
+            {tError(errorCode)}
+          </p>
+        ) : (
+          <span className="text-sm text-muted">{t('plateFormatHint')}</span>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <span className="font-semibold">{t('rangeLabel')}</span>
@@ -354,13 +376,13 @@ export default function App() {
       </div>
       <button
         type="submit"
-        disabled={calculating || !isValidPlateSeries(series)}
+        disabled={calculating}
         className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-xl font-extrabold text-accent-foreground disabled:opacity-60"
       >
         {calculating && <Spinner className="h-5 w-5" />}
         {calculating ? t('checking') : rangeCount ? t('checkCount', rangeCount) : t('checkNumbers')}
       </button>
-      {errorCode && !rangeError && (
+      {errorCode && !rangeError && !plateError && (
         <p role="alert" className="m-0 font-semibold text-danger">
           {tError(errorCode)}
         </p>

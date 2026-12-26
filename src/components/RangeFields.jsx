@@ -9,7 +9,7 @@ function clamp(v) {
 // Text field rather than type="number" so it can show the plate form (0007)
 // — a number input drops leading zeros. Edits stay a local draft until blur
 // or Enter, so typing "7" isn't reformatted to "0007" mid-keystroke.
-function NumberField({ label, value, onCommit, errorId, inputRef }) {
+function NumberField({ label, value, onCommit, errorId, inputRef, enterKeyHint }) {
   const id = useId()
   const [draft, setDraft] = useState(null)
   return (
@@ -25,6 +25,7 @@ function NumberField({ label, value, onCommit, errorId, inputRef }) {
         aria-describedby={errorId}
         type="text"
         inputMode="numeric"
+        enterKeyHint={enterKeyHint}
         autoComplete="off"
         spellCheck={false}
         maxLength={4}
@@ -39,7 +40,12 @@ function NumberField({ label, value, onCommit, errorId, inputRef }) {
           setDraft(null)
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
+          // Keep what was typed, then let the browser submit the form. An
+          // emptied box goes back to its number instead of being checked.
+          if (e.key !== 'Enter') return
+          if (draft === '') e.preventDefault()
+          else if (draft) onCommit(Number(draft))
+          setDraft(null)
         }}
         className="w-full bg-transparent font-plate text-[1.85rem] leading-tight font-bold tracking-wide text-foreground focus:outline-none"
       />
@@ -58,7 +64,7 @@ export function RangeFields({ from, to, onChange, errorId, toRef }) {
       <span aria-hidden="true" className="text-muted">
         {t('rangeJoin')}
       </span>
-      <NumberField label={t('rangeTo')} value={to} errorId={errorId} inputRef={toRef} onCommit={(v) => onChange({ from, to: clamp(v) })} />
+      <NumberField label={t('rangeTo')} value={to} errorId={errorId} inputRef={toRef} enterKeyHint="go" onCommit={(v) => onChange({ from, to: clamp(v) })} />
     </div>
   )
 }

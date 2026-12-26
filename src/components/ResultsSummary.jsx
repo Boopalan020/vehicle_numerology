@@ -155,12 +155,12 @@ export function ResultsSummary({
             className="w-32 min-w-0 bg-transparent text-[15px] text-foreground placeholder:text-muted focus:outline-none"
           />
         </label>
-        <label className="flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px]">
+        <label className="flex h-10 max-w-full items-center gap-1.5 rounded-full px-1 text-[15px]">
           <span className="text-muted">{t('sortLabel')}</span>
           <select
             value={sort}
             onChange={(e) => onSort(e.target.value)}
-            className="h-10 rounded-full border border-border-strong bg-surface px-3 font-semibold text-foreground"
+            className="h-10 min-w-0 rounded-full border border-border-strong bg-surface px-3 font-semibold text-foreground"
           >
             <option value="best">{t('sortBest')}</option>
             <option value="number">{t('sortNumber')}</option>

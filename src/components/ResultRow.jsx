@@ -22,16 +22,17 @@ export function ResultRow({ result, selected, saved, available, onSelect, onSave
         type="button"
         onClick={() => onSelect(result)}
         aria-current={selected ? 'true' : undefined}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg text-left sm:gap-x-4"
       >
         <PlateNumber number={result.number} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 flex-1 basis-28 flex-col">
           {/* Availability sits beside the verdict so it fits on a phone row. */}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <Verdict band={result.band} className="text-[17px]" />
             {available && <AvailableTag />}
           </span>
-          <span className="truncate text-sm text-muted">{t('subLine', bandLabel(result.band), result.total)}</span>
+          {/* Wraps rather than cuts off; with enlarged text the block drops below the plate. */}
+          <span className="text-sm text-muted">{t('subLine', bandLabel(result.band), result.total)}</span>
         </span>
         <FancyTag fancy={result.fancy} className="hidden min-[400px]:inline" />
       </button>

@@ -57,6 +57,13 @@ export function isValidPlateSeries(series) {
   return PLATE_PATTERN.test(series)
 }
 
+// Index (0–5) of the first plate cell that is empty or holds the wrong kind
+// of character, or -1 when the series is complete. The sixth may be empty.
+export function firstBadPlateCell(series) {
+  const kinds = [/[A-Z]/i, /[A-Z]/i, /[0-9]/, /[0-9]/, /[A-Z]/i, /^[A-Z ]?$/i]
+  return kinds.findIndex((kind, i) => !kind.test(series[i] ?? ''))
+}
+
 // Sum of a plate's own six characters: letters via LETTER_VALUES, digits literally.
 export function seriesValue(series) {
   return [...series.toUpperCase()].reduce(

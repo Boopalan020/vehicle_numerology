@@ -5,6 +5,7 @@ import {
   classify,
   compareBestFirst,
   digitSum,
+  firstBadPlateCell,
   isValidPlateSeries,
   iterateRange,
   letterBreakdown,
@@ -182,6 +183,21 @@ describe('isValidPlateSeries', () => {
     expect(isValidPlateSeries('WU777U')).toBe(false)
     expect(isValidPlateSeries('TN09')).toBe(false) // no series letters at all
     expect(isValidPlateSeries('TN09ABC')).toBe(false) // three-letter series too long
+  })
+})
+
+describe('firstBadPlateCell', () => {
+  it('points at the first cell to fix', () => {
+    expect(firstBadPlateCell('')).toBe(0)
+    expect(firstBadPlateCell('TN09')).toBe(4)
+    expect(firstBadPlateCell('T 09AB')).toBe(1) // cleared in the middle
+    expect(firstBadPlateCell('1234')).toBe(0) // pasted
+    expect(firstBadPlateCell('TN09A1')).toBe(5)
+  })
+
+  it('agrees with isValidPlateSeries on complete plates', () => {
+    expect(firstBadPlateCell('TN09L')).toBe(-1)
+    expect(firstBadPlateCell('TN09AB')).toBe(-1)
   })
 })
 
