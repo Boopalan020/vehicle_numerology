@@ -4,6 +4,7 @@ import { isStale, mergeAvailable, parseAvailable } from '../lib/available.js'
 import { useLang } from '../lib/LangContext.jsx'
 import { timeAgo } from '../lib/timeAgo.js'
 import { useEscape } from '../lib/useEscape.js'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 
 export function CheckIcon({ size = 14 }) {
   return (
@@ -120,6 +121,8 @@ function PasteSheet({ series, existing, onCancel, onAdd }) {
   const { t } = useLang()
   const [text, setText] = useState('')
   const areaRef = useRef(null)
+  const boxRef = useRef(null)
+  useFocusTrap(boxRef)
   const parsed = useMemo(() => parseAvailable(text), [text])
   const added = useMemo(() => mergeAvailable(existing, parsed.numbers).added, [existing, parsed])
 
@@ -130,7 +133,7 @@ function PasteSheet({ series, existing, onCancel, onAdd }) {
   useEscape(true, onCancel)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="paste-title">
+    <div ref={boxRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="paste-title">
       <div className="absolute inset-0 bg-black/45" onClick={onCancel} />
       <form
         onSubmit={(e) => {

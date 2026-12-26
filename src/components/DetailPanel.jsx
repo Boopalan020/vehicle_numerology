@@ -8,6 +8,7 @@ import { FullPlate } from './Plate.jsx'
 import { Verdict } from './Verdict.jsx'
 import { HeartIcon } from './Wishlist.jsx'
 import { CheckIcon } from './Available.jsx'
+import { Chevron } from './Chevron.jsx'
 
 function sumOfDigits(n) {
   return [...String(n)].join(' + ')
@@ -74,8 +75,11 @@ function Why({ result, available, savedNames = [], onSave }) {
         </p>
       )}
 
-      <details className="rounded-xl border border-border px-3.5">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{t('fullWorking')}</summary>
+      <details className="group rounded-xl border border-border px-3.5">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+          {t('fullWorking')}
+          <Chevron />
+        </summary>
         <table className="mb-3 w-full border-collapse text-[15px]">
           <caption className="pb-1 text-left text-sm text-muted">{t('workingCaption')}</caption>
           <tbody>

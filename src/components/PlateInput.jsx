@@ -47,12 +47,13 @@ export function PlateInput({ value, onChange }) {
     onChange(text)
   }
 
-  const cellSize = 'h-16 w-9 sm:w-10'
+  // Capped by the plate's own width (cqi), so enlarged text can't push letters off it.
+  const cellSize = 'h-[1.23em] w-[min(2.25rem,14.7cqi)] text-[min(3.25rem,21.2cqi)] sm:w-[min(2.5rem,14.7cqi)]'
 
   const nodes = []
   for (let i = 0; i < 6; i++) {
     if (i === 2 || i === 4) {
-      nodes.push(<span key={`gap-${i}`} aria-hidden="true" className="w-3 shrink-0 sm:w-4" />)
+      nodes.push(<span key={`gap-${i}`} aria-hidden="true" className="w-[min(0.75rem,4.9cqi)] shrink-0 sm:w-[min(1rem,4.9cqi)]" />)
     }
     const isOptional = i === OPTIONAL_INDEX
     nodes.push(
@@ -70,7 +71,7 @@ export function PlateInput({ value, onChange }) {
         aria-label={t('plateCell', t(KIND[i] === 'letter' ? 'plateLetter' : 'plateDigit'), i + 1, isOptional)}
         // Cells read as plate lettering, not form boxes: no border, just an
         // underline that marks each slot — dashed on the optional sixth.
-        className={`${cellSize} shrink-0 rounded-none border-b-[3px] bg-transparent text-center font-plate text-[3.25rem] leading-none font-bold text-plate-ink focus:bg-selected focus:outline-none ${
+        className={`${cellSize} shrink-0 rounded-none border-b-[3px] bg-transparent text-center font-plate leading-none font-bold text-plate-ink focus:bg-plate-focus focus:outline-none ${
           isOptional ? 'border-dashed border-[#9aa3ad]' : 'border-[#c9d0d8]'
         }`}
       />,

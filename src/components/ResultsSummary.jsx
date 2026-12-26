@@ -143,7 +143,7 @@ export function ResultsSummary({
       {fancyOn && <FancyPatternRow fancyCounts={fancyCounts} fancyFilter={fancyFilter} onFancyChange={onFancyChange} />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-10 items-center rounded-full border border-input-border bg-surface px-3.5 focus-within:border-foreground">
+        <label className="flex h-10 max-w-full items-center rounded-full border border-input-border bg-surface px-3.5 focus-within:border-foreground">
           <span className="sr-only">{t('searchLabel')}</span>
           <input
             value={search}
@@ -152,7 +152,7 @@ export function ResultsSummary({
             inputMode="numeric"
             autoComplete="off"
             spellCheck={false}
-            className="w-32 bg-transparent text-[15px] text-foreground placeholder:text-muted focus:outline-none"
+            className="w-32 min-w-0 bg-transparent text-[15px] text-foreground placeholder:text-muted focus:outline-none"
           />
         </label>
         <label className="flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px]">

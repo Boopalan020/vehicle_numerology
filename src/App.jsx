@@ -80,13 +80,25 @@ export default function App() {
   // same spot in the results. (About scrolls itself to the top or a section.)
   const checkerScroll = useRef(0)
   const prevRoute = useRef(route)
+  const aboutOpener = useRef(null)
+  // Focus follows the page: to About's title (or the section asked for), and
+  // back to the link that opened it on return.
   useEffect(() => {
-    if (route === 'home' && prevRoute.current === 'about') window.scrollTo({ top: checkerScroll.current })
+    if (route === 'home' && prevRoute.current === 'about') {
+      window.scrollTo({ top: checkerScroll.current })
+      aboutOpener.current?.focus({ preventScroll: true })
+    } else if (route === 'about' && prevRoute.current === 'home') {
+      const section = document.getElementById(`${window.location.hash.slice(1)}-heading`)
+      ;(section ?? document.getElementById('about-title'))?.focus({ preventScroll: true })
+    }
     prevRoute.current = route
   }, [route])
   const goTo = useCallback(
     (to, hash) => {
-      if (to === 'about' && prevRoute.current === 'home') checkerScroll.current = window.scrollY
+      if (to === 'about' && prevRoute.current === 'home') {
+        checkerScroll.current = window.scrollY
+        aboutOpener.current = document.activeElement
+      }
       navigate(to, hash)
     },
     [navigate],
@@ -95,6 +107,18 @@ export default function App() {
   const [range, setRange] = useState({ from: 9975, to: 9993 })
   const [errorCode, setErrorCode] = useState('')
   const [calculating, setCalculating] = useState(false)
+  const toRef = useRef(null)
+  // The results' heading differs by screen size; only one is ever shown.
+  const phoneHeading = useRef(null)
+  const wideHeading = useRef(null)
+  const [checkId, setCheckId] = useState(0)
+  // Each check moves focus to the results: the form folds away on phones and
+  // the Check button is disabled meanwhile, so focus would otherwise be lost.
+  useEffect(() => {
+    if (checkId === 0) return
+    const heading = [phoneHeading.current, wideHeading.current].find((el) => el?.getClientRects().length)
+    heading?.focus({ preventScroll: true })
+  }, [checkId])
   const [results, setResults] = useState([])
   // What the current results were checked for — the form can be edited
   // without the results header changing under them.
@@ -138,6 +162,7 @@ export default function App() {
     setResults([])
     setChecked({ series: upperSeries, from, to })
     setEditing(false)
+    setCheckId((n) => n + 1)
     window.scrollTo({ top: 0 })
 
     let collected = []
@@ -167,7 +192,12 @@ export default function App() {
 
   function handleCheck(e) {
     e.preventDefault()
-    startCalculate(series, Number(range.from), Number(range.to))
+    if (range.to < range.from) {
+      setErrorCode('TO_BEFORE_FROM')
+      toRef.current?.focus()
+      return
+    }
+    startCalculate(series, range.from, range.to)
   }
 
   function handleRestore(h) {
@@ -292,11 +322,17 @@ export default function App() {
   const rangeCount =
     Number.isInteger(range.from) && Number.isInteger(range.to) && range.to >= range.from ? range.to - range.from + 1 : null
   const hasResults = checked !== null
+  const rangeError = errorCode === 'TO_BEFORE_FROM'
+
+  function changeRange(next) {
+    setRange(next)
+    if (rangeError) setErrorCode('')
+  }
 
   const form = (
     <form onSubmit={handleCheck} className="flex flex-col gap-5">
       {/* The Tamil tagline is about twice as long — one step down the scale keeps it to three lines. */}
-      <h1 className={`m-0 leading-tight font-extrabold ${lang === 'ta' ? 'text-[25px]' : 'text-[31px]'}`}>{t('tagline')}</h1>
+      <h1 className={`m-0 leading-tight font-extrabold ${lang === 'ta' ? 'text-[1.5625rem]' : 'text-[1.9375rem]'}`}>{t('tagline')}</h1>
       <div className="flex flex-col gap-2">
         <span id="plate-label" className="font-semibold">
           {t('plateLabel')}
@@ -308,7 +344,12 @@ export default function App() {
       </div>
       <div className="flex flex-col gap-2">
         <span className="font-semibold">{t('rangeLabel')}</span>
-        <RangeFields from={range.from} to={range.to} onChange={setRange} />
+        <RangeFields from={range.from} to={range.to} onChange={changeRange} errorId={rangeError ? 'range-error' : undefined} toRef={toRef} />
+        {rangeError && (
+          <p id="range-error" role="alert" className="m-0 font-semibold text-danger">
+            {tError(errorCode)}
+          </p>
+        )}
         <span className="text-sm text-muted">{t('rangeHint')}</span>
       </div>
       <button
@@ -319,7 +360,7 @@ export default function App() {
         {calculating && <Spinner className="h-5 w-5" />}
         {calculating ? t('checking') : rangeCount ? t('checkCount', rangeCount) : t('checkNumbers')}
       </button>
-      {errorCode && (
+      {errorCode && !rangeError && (
         <p role="alert" className="m-0 font-semibold text-danger">
           {tError(errorCode)}
         </p>
@@ -333,7 +374,7 @@ export default function App() {
       <div className={`${route === 'about' ? 'hidden' : 'flex'} min-h-screen flex-col bg-background text-foreground lg:h-screen lg:flex-row lg:overflow-hidden`}>
         {/* Plate + range: the whole first screen on a phone, a fixed left column from 1200px. */}
         <aside className="flex flex-col gap-6 px-5 pt-4 pb-6 lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:px-7 lg:pt-7">
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex flex-wrap items-center justify-between gap-2">
             <Wordmark />
             <HeaderActions
               showAbout
@@ -355,12 +396,13 @@ export default function App() {
                   <path d="M11 3L5 9l6 6" />
                 </svg>
               </button>
-              <div className="flex min-w-0 flex-col">
+              {/* The page's h1 while the form, and its own h1, is folded away. */}
+              <h1 ref={phoneHeading} tabIndex={-1} className="m-0 flex min-w-0 flex-col text-base font-normal">
                 <span className="font-plate text-[22px] leading-tight font-bold tracking-wide">{spacedSeries(checked.series)}</span>
                 <span className="text-sm text-muted">
                   {t('resultsFor', formatNumber(checked.from), formatNumber(checked.to), checked.to - checked.from + 1)}
                 </span>
-              </div>
+              </h1>
             </div>
           )}
 
@@ -374,6 +416,10 @@ export default function App() {
         </aside>
 
         <main className="flex min-w-0 flex-1 flex-col px-4 pb-6 sm:px-5 lg:overflow-y-auto lg:py-7 lg:pr-7 lg:pl-1">
+          {/* Always mounted, so screen readers hear the outcome when a check finishes. */}
+          <p role="status" className="sr-only">
+            {!calculating && results.length > 0 ? t('summaryGood', counts.miga + counts.adhishtam) : ''}
+          </p>
           {!hasResults ? (
             <div className="hidden max-w-xl flex-col gap-2 rounded-2xl border border-dashed border-border-strong p-7 lg:flex">
               <h2 className="m-0 text-[25px] font-extrabold">{t('welcomeTitle')}</h2>
@@ -381,13 +427,13 @@ export default function App() {
             </div>
           ) : (
             <div className="flex max-w-3xl flex-col gap-4">
-              <p className="m-0 hidden text-[15px] text-muted lg:block">
+              <h2 ref={wideHeading} tabIndex={-1} className="m-0 hidden text-[15px] font-normal text-muted lg:block">
                 <span className="font-plate text-lg font-bold tracking-wide text-foreground">{spacedSeries(checked.series)}</span>{' '}
                 {t('resultsFor', formatNumber(checked.from), formatNumber(checked.to), checked.to - checked.from + 1)}
-              </p>
+              </h2>
 
               {calculating && (
-                <p className="m-0 flex items-center gap-2 text-muted" role="status">
+                <p className="m-0 flex items-center gap-2 text-muted">
                   <Spinner />
                   {results.length ? t('checkingCount', results.length) : t('checking')}
                 </p>
@@ -530,7 +576,7 @@ export default function App() {
           navigate={goTo}
           header={
             <header className="sticky top-0 z-30 border-b border-border bg-background">
-              <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 lg:px-8">
+              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 lg:px-8">
                 <a {...linkProps(goTo, 'home')} aria-label={t('about').back}>
                   <Wordmark />
                 </a>

@@ -30,7 +30,7 @@ export function HeaderActions({ layout = 'sidebar', showAbout, navigate, wishlis
   const about = t('about')
   const c = LAYOUTS[layout]
   return (
-    <div className={`flex items-center gap-1 sm:gap-2 ${layout === 'sidebar' ? 'lg:gap-1' : ''}`}>
+    <div className={`flex flex-wrap items-center gap-1 sm:gap-2 ${layout === 'sidebar' ? 'lg:gap-1' : ''}`}>
       <button type="button" onClick={onWishlists} aria-label={t('wishlistsCount', wishlistCount)} title={t('wishlists')} className={pill}>
         <HeartIcon filled={wishlistCount > 0} size={18} />
         <span className={c.label}>{t('wishlists')}</span>

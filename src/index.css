@@ -32,6 +32,7 @@
   --plate: #ffffff;
   --plate-ink: #16181d;
   --plate-strip: #0b4aa2;
+  --plate-focus: #fff4cc;        /* cell being typed in — light in both themes, like the plate */
 
   /* Verdict ramp, best to worst. Each is ≥4.5:1 on white and always shown
      with a word and an icon, never colour alone. */
@@ -112,6 +113,7 @@
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-plate-strip: var(--plate-strip);
+  --color-plate-focus: var(--plate-focus);
 
   --color-band-miga: var(--band-miga);
   --color-band-adhishtam: var(--band-adhishtam);
@@ -142,7 +144,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
@@ -150,6 +152,11 @@ body {
 :focus-visible {
   outline: 3px solid var(--fancy);
   outline-offset: 2px;
+}
+
+/* The plate is white in dark mode too, so its focus ring keeps the dark blue. */
+.plate-frame :focus-visible {
+  outline-color: var(--plate-strip);
 }
 
 /* In a layer so utilities (like touch-none on the Arrange handle) still win. */

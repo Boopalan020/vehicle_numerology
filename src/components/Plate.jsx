@@ -19,7 +19,7 @@ function IndStrip({ wide }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 flex-col items-center justify-end gap-1 bg-plate-strip pb-1.5 text-white ${wide ? 'w-7' : 'w-5'}`}
+      className={`flex shrink-0 flex-col items-center justify-end gap-1 bg-plate-strip pb-1.5 text-white ${wide ? 'w-[28px]' : 'w-5'}`}
     >
       {wide && (
         <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4">
@@ -49,12 +49,13 @@ export function FullPlate({ series, number, small = false }) {
   )
 }
 
-// The frame PlateInput draws its cells inside.
+// The frame PlateInput draws its cells inside. The cells size themselves
+// against the white area (@container), so all six fit at any text size.
 export function PlateFrame({ children }) {
   return (
-    <div className="flex h-[88px] overflow-hidden rounded-[10px] border-[3px] border-plate-ink bg-plate text-plate-ink">
+    <div className="plate-frame flex min-h-[88px] overflow-hidden rounded-[10px] border-[3px] border-plate-ink bg-plate text-plate-ink">
       <IndStrip wide />
-      <div className="flex min-w-0 flex-1 items-center justify-center">{children}</div>
+      <div className="@container flex min-w-0 flex-1 items-center justify-center">{children}</div>
     </div>
   )
 }

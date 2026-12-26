@@ -5,6 +5,7 @@ import { FANCY_PATTERNS, FANCY_TIERS } from '../lib/fancy.js'
 import { STRINGS } from '../lib/i18n.js'
 import { linkProps } from '../lib/useRoute.js'
 import { Verdict } from './Verdict.jsx'
+import { Chevron } from './Chevron.jsx'
 
 // FAQPage structured data, always in English whatever the UI language, so it
 // doesn't flip under crawlers. It lives here because Google expects it on the
@@ -34,7 +35,7 @@ const FANCY_TIER_OF = { quad: 'premium', sequence: 'premium', single: 'premium' 
 function Section({ id, title, children }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="flex scroll-mt-24 flex-col gap-3">
-      <h2 id={`${id}-heading`} className="m-0 text-[25px] leading-tight font-extrabold">
+      <h2 id={`${id}-heading`} tabIndex={-1} className="m-0 text-[25px] leading-tight font-extrabold">
         {title}
       </h2>
       {children}
@@ -93,7 +94,7 @@ export function AboutPage({ navigate, header }) {
               </svg>
               {about.back}
             </a>
-            <h1 className={`m-0 leading-tight font-extrabold ${lang === 'ta' ? 'text-[31px]' : 'text-[39px]'}`}>{about.title}</h1>
+            <h1 id="about-title" tabIndex={-1} className={`m-0 leading-tight font-extrabold ${lang === 'ta' ? 'text-[31px]' : 'text-[39px]'}`}>{about.title}</h1>
             <p className="m-0 text-[19px] leading-snug">{about.lead}</p>
           </div>
 
@@ -192,8 +193,11 @@ export function AboutPage({ navigate, header }) {
           <Section id="faq" title={seo.faqHeading}>
             <div className="divide-y divide-border border-y border-border">
               {seo.faq.map((item) => (
-                <details key={item.q} className="py-1">
-                  <summary className="flex min-h-12 cursor-pointer items-center py-2 text-[17px] font-semibold">{item.q}</summary>
+                <details key={item.q} className="group py-1">
+                  <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2 text-[17px] font-semibold">
+                    {item.q}
+                    <Chevron />
+                  </summary>
                   <p className="m-0 pb-3 text-[17px] leading-relaxed text-muted">{item.a}</p>
                 </details>
               ))}
